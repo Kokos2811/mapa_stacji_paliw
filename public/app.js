@@ -6,4 +6,9 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     referrerPolicy: 'strict-origin-when-cross-origin',
 }).addTo(map);
 
-L.marker([54.3086877, 18.5611371]).addTo(map).bindPopup('Orlen<br>Glazurowa 2, Kowale');
+const response = await fetch('/api/stations');
+const stations = await response.json();
+
+for (const station of stations) {
+    L.marker([station.lat, station.lon]).addTo(map).bindPopup(station.name);
+}
