@@ -10,6 +10,13 @@ db.exec(`
         name TEXT,
         lat REAL NOT NULL,
         lon REAL NOT NULL,
+        brand TEXT,
+        address TEXT,
+        opening_hours TEXT,
+        fuel_pb95 INTEGER,
+        fuel_pb98 INTEGER,
+        fuel_on INTEGER,
+        fuel_lpg INTEGER,
         UNIQUE(osm_type, osm_id)
     )
     `);
