@@ -1,8 +1,12 @@
 import db from './db.js';
 
-const insert = db.prepare( `INSERT OR IGNORE INTO stations (osm_type, osm_id, name, lat, lon) VALUES (?, ?, ?, ?, ?)`);
+const insert = db.prepare( `
+    INSERT OR REPLACE INTO prices (station_id, fuel_type, price, updated_at)
+    VALUES (?, ?, ?, datetime('now'))
+`);
 
-insert.run( 'node', 13295345195, 'Orlen', 54.3086877, 18.5611371 );
-insert.run( 'way', 845117387, 'BP Port', 54.3429363, 18.6938555 );
+insert.run( 4739, 'pb95', 6.19);
+insert.run( 4739, 'pb98', 6.89);
+insert.run( 4739, 'on', 6.29);
 
-console.log('Dodano stacje!');
+console.log('Dodano ceny!');

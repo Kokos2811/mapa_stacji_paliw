@@ -19,6 +19,17 @@ db.exec(`
         fuel_lpg INTEGER,
         UNIQUE(osm_type, osm_id)
     )
-    `);
+`);
+
+db.exec(`
+    CREATE TABLE IF NOT EXISTS prices (
+        station_id INTEGER NOT NULL REFERENCES stations(id),
+        fuel_type TEXT NOT NULL,
+        price REAL NOT NULL,
+        updated_at TEXT NOT NULL,
+        user_id INTEGER,
+        PRIMARY KEY (station_id, fuel_type)
+    )
+`);
 
 export default db;

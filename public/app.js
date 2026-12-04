@@ -8,17 +8,36 @@ function formatFuel(value) {
     return 'brak informacji';
 }
 
-function createPopup(station) {
+function formatPrice(prices, fuelType) {
+    if (!prices) {
+        return 'ładowanie...';
+    }
+    const entry = prices.find(p => p.fuel_type === fuelType);
+    if (!entry) {
+        return 'Brak danych';
+    }
+    return `${entry.price.toFixed(2)} zł (${formatDate(entry.updated_at)})`;
+}
+
+function formatDate(text) {
+    const date = new Date(text.replace(' ', 'T') + 'Z');
+    return date.toLocaleString('pl-PL', {
+        dateStyle: 'short',
+        timeStyle: 'short',
+    });
+}
+
+function createPopup(station, prices) {
     return `
         <b>${station.name}</b><br>
         Sieć: ${station.brand}<br>
         Adres: ${station.address || 'Brak adresu'}<br>
         Godziny: ${station.opening_hours || 'Brak informacji'}<br>
         <br>
-        PB95: ${formatFuel(station.fuel_pb95)}<br>
-        PB98: ${formatFuel(station.fuel_pb98)}<br>
-        ON: ${formatFuel(station.fuel_on)}<br>
-        LPG: ${formatFuel(station.fuel_lpg)}
+        PB95: ${formatFuel(station.fuel_pb95)}, ${formatPrice(prices, 'pb95')}<br>
+        PB98: ${formatFuel(station.fuel_pb98)}, ${formatPrice(prices, 'pb98')}<br>
+        ON: ${formatFuel(station.fuel_on)}, ${formatPrice(prices, 'on')}<br>
+        LPG: ${formatFuel(station.fuel_lpg)}, ${formatPrice(prices, 'lpg')}
     `;
 }
 
@@ -36,7 +55,15 @@ const stations = await response.json();
 const cluster = L.markerClusterGroup();
 
 for (const station of stations) {
-    L.marker([station.lat, station.lon]).addTo(cluster).bindPopup(createPopup(station));
+    const marker = L.marker([station.lat, station.lon])
+        .addTo(cluster)
+        .bindPopup(createPopup(station));
+
+    marker.on('popupopen', async () => {
+        const response = await fetch(`/api/stations/${station.id}/prices`);
+        const prices = await response.json();
+        marker.setPopupContent(createPopup(station, prices));
+    });
 }
 
 cluster.addTo(map);

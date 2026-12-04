@@ -16,6 +16,19 @@ app.get('/api/stations', (req, res) => {
   res.json(stations);
 });
 
-app.listen(PORT, () => {
+app.get('/api/stations/:id/prices', (req, res) => {
+  const prices = db.prepare(`
+    SELECT fuel_type, price, updated_at
+    FROM prices
+    WHERE station_id = ?
+  `).all(req.params.id);
+
+  res.json(prices);
+});
+
+app.listen(PORT, (error) => {
+  if (error) {
+    throw error;
+  }
   console.log(`Serwer działa na porcie ${PORT}`);
 });
