@@ -361,3 +361,7 @@ body:not(.logged-in) .price-toggle {
 .info-label {
     color: #6b7280;
 }
+
+#auth-error.success {
+    color: #86efac;
+}

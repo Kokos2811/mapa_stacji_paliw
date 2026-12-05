@@ -118,7 +118,6 @@ function createPopup(station, prices) {
             <span class="info-label">Godziny:</span>
             <span>${formatHours(station.opening_hours)}</span>
         </div>
-        <br>
         <table class="fuel-table">
             <tr><th></th><th>Dostępność</th><th>Cena</th></tr>
             ${rows}
@@ -356,16 +355,23 @@ const searchForm = document.getElementById('search-form');
 const searchInput = document.getElementById('search-input');
 const searchError = document.getElementById('search-error');
 const searchResults = document.getElementById('search-results');
+const searchBtn = searchForm.querySelector('button');
 
 searchForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     searchError.textContent = '';
     searchResults.innerHTML = '';
 
+    searchBtn.disabled = true;
+    searchBtn.textContent = 'Szukam...';
+
     const q = encodeURIComponent(searchInput.value);
     const viewbox = map.getBounds().toBBoxString();
     const res = await fetch(`/api/search?q=${q}&viewbox=${viewbox}`);
     const results = await res.json();
+
+    searchBtn.disabled = false;
+    searchBtn.textContent = 'Szukaj';
 
     if (!res.ok) {
         searchError.textContent = results.error;
@@ -380,7 +386,7 @@ searchForm.addEventListener('submit', async (event) => {
         const li = document.createElement('li');
         li.textContent = result.name;
         li.addEventListener('click', () => {
-            map.setView([result.lat, result.lon], 14);
+            map.flyTo([result.lat, result.lon], 14);
             searchResults.innerHTML = '';
         });
         searchResults.appendChild(li);

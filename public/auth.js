@@ -35,6 +35,7 @@ loginForm.addEventListener('submit', async (event) => {
     });
 
     const data = await res.json();
+    authError.classList.toggle('success', res.ok);
 
     if (res.ok) {
         showLoggedIn(data.email, data.role);
@@ -54,6 +55,7 @@ registerBtn.addEventListener('click', async () => {
     });
 
     const data = await res.json();
+    authError.classList.toggle('success', res.ok);
 
     if (res.ok) {
         authError.textContent = 'Konto utworzone, możesz się zalogować';
