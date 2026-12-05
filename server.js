@@ -4,6 +4,7 @@ import bcrypt from 'bcryptjs';
 import session from 'express-session';
 
 const app = express();
+app.set('trust proxy', 1);
 const PORT = 3000;
 
 app.use(express.static('public'));
@@ -170,6 +171,45 @@ app.post('/api/logout', (req, res) => {
   req.session.destroy(() => {
     res.json({ ok: true });
   });
+});
+
+const REPORT_CATEGORIES = {
+    price: ['pb95', 'pb98', 'on', 'lpg'],
+    station: ['hours', 'fuels', 'brand', 'not_exists', 'other'],
+};
+
+app.post('/api/stations/:id/reports', (req, res) => {
+    const stationId = Number(req.params.id);
+    const type = req.body.type;
+    const category = req.body.category;
+    const comment = req.body.comment?.trim() || null;
+
+    if (!REPORT_CATEGORIES[type]?.includes(category)) {
+        return res.status(400).json({ error: 'Nieprawidłowy rodzaj zgłoszenia' });
+    }
+    if (comment && comment.length > 500) {
+        return res.status(400).json({ error: 'Komentarz może mieć maks. 500 znaków' });
+    }
+
+    const station = db.prepare('SELECT id FROM stations WHERE id = ?').get(stationId);
+    if (!station) {
+        return res.status(404).json({ error: 'Nie ma takiej stacji' });
+    }
+
+    const recent = db.prepare(`
+        SELECT COUNT(*) AS count FROM reports
+        WHERE ip = ? AND created_at > datetime('now', '-1 hour')
+    `).get(req.ip);
+    if (recent.count >= 5) {
+        return res.status(429).json({ error: 'Za dużo zgłoszeń, spróbuj później' });
+    }
+
+    db.prepare(`
+        INSERT INTO reports (station_id, type, category, comment, user_id, ip)
+        VALUES (?, ?, ?, ?, ?, ?)
+    `).run(stationId, type, category, comment, req.session.userId || null, req.ip);
+
+    res.status(201).json({ ok: true });
 });
 
 function requireLogin(req, res, next) {

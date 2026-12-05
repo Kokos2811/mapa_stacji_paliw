@@ -55,4 +55,18 @@ db.exec(`
     )
 `);
 
+db.exec(`
+    CREATE TABLE IF NOT EXISTS reports (
+        id INTEGER PRIMARY KEY,
+        station_id INTEGER NOT NULL REFERENCES stations(id),
+        type TEXT NOT NULL,
+        category TEXT NOT NULL,
+        comment TEXT,
+        user_id INTEGER REFERENCES users(id),
+        ip TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'open',
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )
+`);
+
 export default db;
