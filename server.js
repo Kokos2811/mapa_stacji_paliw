@@ -66,29 +66,38 @@ app.post('/api/stations/:id/prices', requireLogin, (req, res) => {
         return res.status(429).json({ error: 'Tę cenę możesz zmienić ponownie za kilka minut' });
     }
 
-    const old = db.prepare('SELECT price FROM prices WHERE station_id = ? AND fuel_type = ?')
-        .get(stationId, fuelType);
-
-    try {
-        db.exec('BEGIN');
-
-        db.prepare(`
-            INSERT INTO prices (station_id, fuel_type, price, updated_at, user_id)
-            VALUES (?, ?, ?, datetime('now'), ?)
-            ON CONFLICT(station_id, fuel_type) DO UPDATE SET
-                price = excluded.price,
-                updated_at = excluded.updated_at,
-                user_id = excluded.user_id
-        `).run(stationId, fuelType, price, userId);
-
-        db.prepare(`
-            INSERT INTO price_history (station_id, fuel_type, old_price, new_price, user_id)
-            VALUES (?, ?, ?, ?, ?)
-        `).run(stationId, fuelType, old ? old.price : null, price, userId);
-
-        db.exec('COMMIT');
+      try {
+        setPrice(stationId, fuelType, price, userId);
     } catch (error) {
-        db.exec('ROLLBACK');
+        return res.status(500).json({ error: 'Nie udało się zapisać ceny' });
+    }
+
+    res.json({ ok: true });
+});
+
+app.post('/api/admin/stations/:id/prices', requireAdmin, (req, res) => {
+    const stationId = Number(req.params.id);
+    const fuelType = req.body.fuel_type;
+    const price = Math.round(Number(req.body.price) * 100) / 100;
+
+    if (!['pb95', 'pb98', 'on', 'lpg'].includes(fuelType)) {
+        return res.status(400).json({ error: 'Nieznany rodzaj paliwa' });
+    }
+
+    if (!Number.isFinite(price) || price < 2 || price > 15) {
+        return res.status(400).json({ error: 'Cena musi być liczbą od 2 do 15 zł' });
+    }
+
+    const station = db.prepare('SELECT id FROM stations WHERE id = ?').get(stationId);
+    if (!station) {
+        return res.status(404).json({ error: 'Nie ma takiej stacji' });
+    }
+
+    const userId = req.session.userId;
+
+      try {
+        setPrice(stationId, fuelType, price, userId);
+    } catch (error) {
         return res.status(500).json({ error: 'Nie udało się zapisać ceny' });
     }
 
@@ -178,6 +187,38 @@ const REPORT_CATEGORIES = {
     station: ['hours', 'fuels', 'brand', 'not_exists', 'other'],
 };
 
+function setPrice(stationId, fuelType, newPrice, userId) {
+    const old = db.prepare('SELECT price FROM prices WHERE station_id = ? AND fuel_type = ?')
+        .get(stationId, fuelType);
+
+    db.exec('BEGIN');
+    try {
+        if (newPrice === null) {
+            db.prepare('DELETE FROM prices WHERE station_id = ? AND fuel_type = ?')
+                .run(stationId, fuelType);
+        } else {
+            db.prepare(`
+                INSERT INTO prices (station_id, fuel_type, price, updated_at, user_id)
+                VALUES (?, ?, ?, datetime('now'), ?)
+                ON CONFLICT(station_id, fuel_type) DO UPDATE SET
+                    price = excluded.price,
+                    updated_at = excluded.updated_at,
+                    user_id = excluded.user_id
+            `).run(stationId, fuelType, newPrice, userId);
+        }
+
+        db.prepare(`
+            INSERT INTO price_history (station_id, fuel_type, old_price, new_price, user_id)
+            VALUES (?, ?, ?, ?, ?)
+        `).run(stationId, fuelType, old ? old.price : null, newPrice, userId);
+
+        db.exec('COMMIT');
+    } catch (error) {
+        db.exec('ROLLBACK');
+        throw error;
+    }
+}
+
 app.post('/api/stations/:id/reports', (req, res) => {
     const stationId = Number(req.params.id);
     const type = req.body.type;
@@ -212,6 +253,59 @@ app.post('/api/stations/:id/reports', (req, res) => {
     res.status(201).json({ ok: true });
 });
 
+app.get('/api/admin/reports', requireAdmin, (req, res) => {
+        const reports = db.prepare(`
+        SELECT r.id, r.type, r.category, r.comment, r.status, r.created_at,
+               s.id AS station_id, s.name AS station_name, s.osm_type, s.osm_id,
+               u.email AS user_email,
+               p.price AS current_price,
+               (SELECT h.old_price FROM price_history h
+                 WHERE h.station_id = r.station_id AND h.fuel_type = r.category
+                 ORDER BY h.id DESC LIMIT 1) AS last_old_price,
+               (SELECT hu.email FROM price_history h
+                 JOIN users hu ON hu.id = h.user_id
+                 WHERE h.station_id = r.station_id AND h.fuel_type = r.category
+                 ORDER BY h.id DESC LIMIT 1) AS last_changed_by,
+               (SELECT h.changed_at FROM price_history h
+                 WHERE h.station_id = r.station_id AND h.fuel_type = r.category
+                 ORDER BY h.id DESC LIMIT 1) AS last_changed_at
+        FROM reports r
+        JOIN stations s ON s.id = r.station_id
+        LEFT JOIN users u ON u.id = r.user_id
+        LEFT JOIN prices p ON p.station_id = r.station_id AND p.fuel_type = r.category
+        ORDER BY r.status = 'closed', r.created_at DESC
+    `).all();
+    res.json(reports);
+});
+
+app.post('/api/admin/reports/:id/close', requireAdmin, (req, res) => {
+    db.prepare(`UPDATE reports SET status = 'closed' WHERE id = ?`).run(req.params.id);
+    res.json({ ok: true });
+});
+
+app.post('/api/admin/stations/:id/prices/:fuel/revert', requireAdmin, (req, res) => {
+    const stationId = Number(req.params.id);
+    const fuelType = req.params.fuel;
+
+    const last = db.prepare(`
+        SELECT old_price FROM price_history
+        WHERE station_id = ? AND fuel_type = ?
+        ORDER BY id DESC LIMIT 1
+    `).get(stationId, fuelType);
+
+    if (!last) {
+        return res.status(404).json({ error: 'Brak historii zmian tej ceny' });
+    }
+
+    try {
+        setPrice(stationId, fuelType, last.old_price, req.session.userId);
+    } catch (error) {
+        return res.status(500).json({ error: 'Nie udało się cofnąć zmiany' });
+    }
+
+    res.json({ ok: true });
+});
+
 function requireLogin(req, res, next) {
     if (!req.session.userId) {
         return res.status(401).json({ error: 'Musisz być zalogowany' });
@@ -219,6 +313,12 @@ function requireLogin(req, res, next) {
     next();
 }
 
+function requireAdmin(req, res, next) {
+    if (req.session.role !== 'admin') {
+        return res.status(403).json({ error: 'Brak uprawnień' });
+    }
+    next();
+}
 
 app.listen(PORT, (error) => {
   if (error) {

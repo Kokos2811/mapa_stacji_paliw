@@ -4,17 +4,20 @@ const userEmail = document.getElementById('user-email');
 const authError = document.getElementById('auth-error');
 const registerBtn = document.getElementById('register-btn');
 const logoutBtn = document.getElementById('logout-btn');
+const adminPanelBtn = document.getElementById('admin-panel-btn');
 
-function showLoggedIn(email) {
+function showLoggedIn(email, role) {
     loginForm.hidden = true;
     userInfo.hidden = false;
     userEmail.textContent = `Zalogowany jako ${email}`;
     authError.textContent = '';
+    adminPanelBtn.hidden = role !== 'admin';
 }
 
 function showLoggedOut() {
     loginForm.hidden = false;
     userInfo.hidden = true;
+    adminBtn.hidden = true;
 }
 
 loginForm.addEventListener('submit', async (event) => {
@@ -32,7 +35,7 @@ loginForm.addEventListener('submit', async (event) => {
     const data = await res.json();
 
     if (res.ok) {
-        showLoggedIn(data.email);
+        showLoggedIn(data.email, data.role);
     } else {
         authError.textContent = data.error;
     }

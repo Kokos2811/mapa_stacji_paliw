@@ -49,7 +49,7 @@ db.exec(`
         station_id INTEGER NOT NULL REFERENCES stations(id),
         fuel_type TEXT NOT NULL,
         old_price REAL,
-        new_price REAL NOT NULL,
+        new_price REAL,
         user_id INTEGER NOT NULL REFERENCES users(id),
         changed_at TEXT NOT NULL DEFAULT (datetime('now'))
     )

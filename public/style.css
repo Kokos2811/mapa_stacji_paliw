@@ -56,3 +56,13 @@
 #search-results li:hover {
     background: #f0f0f0;
 }
+
+#admin-error {
+    color: #c00;
+    font-weight: bold;
+    font-size: 25px;
+}
+
+#reports-table td {
+    white-space: pre-line;
+}
