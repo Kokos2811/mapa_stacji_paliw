@@ -15,9 +15,23 @@
 </head>
 <body>
     <h1>Mapa stacji paliw</h1>
+    <div id="auth">
+        <form id="login-form">
+            <input type="email" id="email" placeholder="E-mail">
+            <input type="password" id="password" placeholder="Hasło">
+            <button type="submit">Zaloguj</button>
+            <button type="button" id="register-btn">Zarejestruj</button>
+        </form>
+        <div id="user-info" hidden>
+            <span id="user-email"></span>
+            <button type="button" id="logout-btn">Wyloguj</button>
+        </div>
+        <p id="auth-error"></p>
+    </div>
     <div id="map"></div>
     <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
     <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" crossorigin="anonymous"></script>
     <script src="app.js" type="module"></script>
+    <script src="auth.js" type="module"></script>
 </body>
 </html>
