@@ -94,6 +94,35 @@ app.post('/api/stations/:id/prices', requireLogin, (req, res) => {
     res.json({ ok: true });
 });
 
+app.get('/api/search', async (req, res) => {
+    const q = req.query.q?.trim();
+    if (!q) {
+        return res.status(400).json({ error: 'Wpisz, czego szukasz' });
+    }
+
+    const params = new URLSearchParams({
+        q: q,
+        format: 'jsonv2',
+        countrycodes: 'pl',
+        limit: 40,
+    });
+
+    if (req.query.viewbox) {
+        params.set('viewbox', req.query.viewbox);
+    }
+
+    const response = await fetch(`https://nominatim.openstreetmap.org/search?${params}`, {
+        headers: { 'User-Agent': 'MapaStacjiPaliw/0.1 (projekt studencki; github.com/Kokos2811)' },
+    });
+
+    if (!response.ok) {
+        return res.status(502).json({ error: 'Wyszukiwarka jest chwilowo niedostępna' });
+    }
+
+    const results = await response.json();
+    res.json(results.map(r => ({ name: r.display_name, lat: Number(r.lat), lon: Number(r.lon) })));
+});
+
 app.post('/api/register', (req, res) => {
   const email = req.body.email?.trim().toLowerCase();
   const password = req.body.password;
@@ -149,6 +178,7 @@ function requireLogin(req, res, next) {
     }
     next();
 }
+
 
 app.listen(PORT, (error) => {
   if (error) {

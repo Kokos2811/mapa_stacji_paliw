@@ -172,3 +172,38 @@ legend.onAdd = () => {
 };
 
 legend.addTo(map);
+
+const searchForm = document.getElementById('search-form');
+const searchInput = document.getElementById('search-input');
+const searchError = document.getElementById('search-error');
+const searchResults = document.getElementById('search-results');
+
+searchForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    searchError.textContent = '';
+    searchResults.innerHTML = '';
+
+    const q = encodeURIComponent(searchInput.value);
+    const viewbox = map.getBounds().toBBoxString();
+    const res = await fetch(`/api/search?q=${q}&viewbox=${viewbox}`);
+    const results = await res.json();
+
+    if (!res.ok) {
+        searchError.textContent = results.error;
+        return;
+    }
+    if (results.length === 0) {
+        searchError.textContent = 'Nic nie znaleziono';
+        return;
+    }
+
+    for (const result of results) {
+        const li = document.createElement('li');
+        li.textContent = result.name;
+        li.addEventListener('click', () => {
+            map.setView([result.lat, result.lon], 14);
+            searchResults.innerHTML = '';
+        });
+        searchResults.appendChild(li);
+    }
+});

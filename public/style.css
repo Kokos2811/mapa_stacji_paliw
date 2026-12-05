@@ -33,3 +33,26 @@
     vertical-align: middle;
     margin-right: 4px;
 }
+
+#search-results {
+    list-style: none;
+    margin: 4px 0;
+    padding: 0;
+    max-height: 200px;
+    overflow-y: auto;
+    border: 1px solid #ccc;
+}
+
+#search-results:empty {
+    display: none;
+}
+
+#search-results li {
+    padding: 6px 8px;
+    cursor: pointer;
+    border-bottom: 1px solid #eee;
+}
+
+#search-results li:hover {
+    background: #f0f0f0;
+}
