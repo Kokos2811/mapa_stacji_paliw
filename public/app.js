@@ -60,9 +60,12 @@ function formatPlaceholder(prices, fuelType) {
 }
 
 function createPopup(station, prices) {
+    const style = BRAND_STYLES[station.brand] || BRAND_STYLES['Inne'];
     return `
-        <b>${station.name}</b><br>
-        Sieć: ${station.brand}<br>
+        <div class="popup-header">
+            <strong class="popup-name">${station.name}</strong>
+            <span class="brand-badge" style="background: ${style.color}">${station.brand}</span>
+        </div>
         Adres: ${station.address || 'Brak adresu'}<br>
         Godziny: ${station.opening_hours || 'Brak informacji'}<br>
         <br>
@@ -70,18 +73,21 @@ function createPopup(station, prices) {
         PB98: ${formatFuel(station.fuel_pb98)}, ${formatPrice(prices, 'pb98')}<br>
         ON: ${formatFuel(station.fuel_on)}, ${formatPrice(prices, 'on')}<br>
         LPG: ${formatFuel(station.fuel_lpg)}, ${formatPrice(prices, 'lpg')}
-        <br>
-        <button type="button" class="price-toggle">Zmień cenę</button>
+        <div class="popup-actions">
+            <button type="button" class="price-toggle">Zmień cenę</button>
+            <button type="button" class="report-toggle">Zgłoś błąd</button>
+        </div>
         <form class="price-form" hidden>
-            <label>PB95 <input type="number" name="pb95" step="0.01" min="2" max="15" placeholder="${formatPlaceholder(prices, 'pb95')}"></label><br>
-            <label>PB98 <input type="number" name="pb98" step="0.01" min="2" max="15" placeholder="${formatPlaceholder(prices, 'pb98')}"></label><br>
-            <label>ON <input type="number" name="on" step="0.01" min="2" max="15" placeholder="${formatPlaceholder(prices, 'on')}"></label><br>
-            <label>LPG <input type="number" name="lpg" step="0.01" min="2" max="15" placeholder="${formatPlaceholder(prices, 'lpg')}"></label><br>
-        <button type="submit">Zapisz</button>
-        <p class="price-error"></p>
+            <label>PB95 <input type="number" name="pb95" step="0.01" min="2" max="15" placeholder="${formatPlaceholder(prices, 'pb95')}"></label>
+            <label>PB98 <input type="number" name="pb98" step="0.01" min="2" max="15" placeholder="${formatPlaceholder(prices, 'pb98')}"></label>
+            <label>ON <input type="number" name="on" step="0.01" min="2" max="15" placeholder="${formatPlaceholder(prices, 'on')}"></label>
+            <label>LPG <input type="number" name="lpg" step="0.01" min="2" max="15" placeholder="${formatPlaceholder(prices, 'lpg')}"></label>
+            <div class="form-buttons">
+                <button type="submit">Zapisz</button>
+                <button type="button" class="back-btn">Wróć</button>
+            </div>
+            <p class="price-error"></p>
         </form>
-        <br>
-        <button type="button" class="report-toggle">Zgłoś błąd</button>
         <form class="report-form" hidden>
             <select name="category">
                 <optgroup label="Błędna cena">
@@ -97,9 +103,12 @@ function createPopup(station, prices) {
                     <option value="station:not_exists">Stacja nie istnieje</option>
                     <option value="station:other">Inne</option>
                 </optgroup>
-            </select><br>
-            <textarea name="comment" maxlength="500" placeholder="Komentarz (opcjonalnie)"></textarea><br>
-            <button type="submit">Wyślij zgłoszenie</button>
+            </select>
+            <textarea name="comment" maxlength="500" placeholder="Komentarz (opcjonalnie)"></textarea>
+            <div class="form-buttons">
+                <button type="submit">Wyślij zgłoszenie</button>
+                <button type="button" class="back-btn">Wróć</button>
+            </div>
             <p class="report-message"></p>
         </form>
     `;
@@ -115,9 +124,16 @@ async function refreshPopup(marker, station) {
     const form = popupEl.querySelector('.price-form');
     const errorEl = popupEl.querySelector('.price-error');
 
+    const actions = popupEl.querySelector('.popup-actions');
+
     toggleBtn.addEventListener('click', () => {
+        actions.hidden = true;
         form.hidden = false;
-        toggleBtn.hidden = true;
+    });
+
+    form.querySelector('.back-btn').addEventListener('click', () => {
+        form.hidden = true;
+        actions.hidden = false;
     });
 
     form.addEventListener('submit', async (event) => {
@@ -160,8 +176,13 @@ async function refreshPopup(marker, station) {
     const reportMessage = popupEl.querySelector('.report-message');
 
     reportToggle.addEventListener('click', () => {
+        actions.hidden = true;
         reportForm.hidden = false;
-        reportToggle.hidden = true;
+    });
+
+    reportForm.querySelector('.back-btn').addEventListener('click', () => {
+        reportForm.hidden = true;
+        actions.hidden = false;
     });
 
     reportForm.addEventListener('submit', async (event) => {

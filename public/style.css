@@ -1,3 +1,7 @@
+* { 
+    box-sizing: border-box; 
+}
+
 #map {
     flex: 1;
 }
@@ -93,10 +97,18 @@
 
 #auth-error {
     margin: 0;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    margin-top: 2px;
+    font-size: 12px;
+    white-space: nowrap;
+    color: #fca5a5;
 }
 
 #auth {
     margin-left: auto;
+    position: relative;
 }
 
 #login-form, #user-info {
@@ -142,6 +154,12 @@ html, body {
 
 #filters > div {
     margin-bottom: 16px;
+    border-bottom: 1px solid #e5e5e5;
+    padding-bottom: 12px;
+}
+
+#filters > div:last-child {
+    border-bottom: none;
 }
 
 #search-box {
@@ -204,4 +222,61 @@ button.secondary:hover {
 input:focus {
     outline: 2px solid #1d4ed8;
     border-color: transparent;
+}
+
+.popup-header{
+    display: flex;
+    align-items: center;
+    justify-content: space-between ;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.popup-name {
+    font-size: 15px;
+}
+
+.brand-badge {
+    color: white;
+    font-size: 11px;
+    font-weight: bold;
+    padding: 2px 8px;
+    border-radius: 10px;
+    white-space: nowrap;
+}
+
+.popup-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 10px;
+}
+
+.form-buttons {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.price-form, .report-form {
+    margin-top: 10px;
+}
+
+.price-form label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 4px 0;
+}
+.price-form input {
+    width: 110px;
+}
+
+.report-form select, .report-form textarea {
+    display: block;
+    width: 100%;
+    margin-bottom: 6px;
+}
+
+.report-form textarea {
+    resize: vertical;
 }
