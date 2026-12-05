@@ -199,13 +199,62 @@ const stations = await response.json();
 
 const cluster = L.markerClusterGroup();
 
+const entries = [];
+
 for (const station of stations) {
     const marker = L.marker([station.lat, station.lon], { icon: createIcon(station.brand) })
-        .addTo(cluster)
         .bindPopup(createPopup(station));
 
     marker.on('popupopen', () => refreshPopup(marker, station));
+    entries.push({ station: station, marker: marker });
 }
+
+const brandFilters = document.getElementById('brand-filters');
+
+for (const brand of Object.keys(BRAND_STYLES)) {
+    const label = document.createElement('label');
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.value = brand;
+    checkbox.checked = true;
+    label.appendChild(checkbox);
+    label.append(` ${brand} `);
+    brandFilters.appendChild(label);
+}
+
+function applyFilters() {
+    const fuels = [...document.querySelectorAll('#fuel-filters input:checked')].map(cb => cb.value);
+    const mode = document.querySelector('input[name="fuel-mode"]:checked').value;
+    const includeUnknown = document.getElementById('include-unknown').checked;
+    const brands = [...document.querySelectorAll('#brand-filters input:checked')].map(cb => cb.value);
+
+    cluster.clearLayers();
+    const visible = [];
+
+    for (const entry of entries) {
+        const s = entry.station;
+
+        if (!brands.includes(s.brand)) {
+            continue;
+        }
+
+        if (fuels.length > 0) {
+            const matches = (fuel) => s[fuel] === 1 || (s[fuel] === null && includeUnknown);
+            const ok = mode === 'and' ? fuels.every(matches) : fuels.some(matches);
+            if (!ok) {
+                continue;
+            }
+        }
+
+        visible.push(entry.marker);
+    }
+
+    cluster.addLayers(visible);
+}
+
+document.getElementById('filters').addEventListener('change', applyFilters);
+
+applyFilters();
 
 cluster.addTo(map);
 

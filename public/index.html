@@ -31,6 +31,25 @@
         <span id="search-error"></span>
     </form>
     <ul id="search-results"></ul>
+    <div id="filters">
+        <div id="fuel-filters">
+            Paliwa:
+            <label><input type="checkbox" value="fuel_pb95"> PB95</label>
+            <label><input type="checkbox" value="fuel_pb98"> PB98</label>
+            <label><input type="checkbox" value="fuel_on"> ON</label>
+            <label><input type="checkbox" value="fuel_lpg"> LPG</label>
+        </div>
+        <div>
+            Stacja ma mieć:
+            <label><input type="radio" name="fuel-mode" value="and" checked> wszystkie zaznaczone</label>
+            <label><input type="radio" name="fuel-mode" value="or"> którekolwiek z zaznaczonych</label>
+        </div>
+        <label>
+            <input type="checkbox" id="include-unknown" checked>
+            Pokazuj stacje bez informacji o paliwach
+        </label>
+        <div id="brand-filters">Sieci: </div>
+    </div>
     <div id="map"></div>
     <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
     <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" crossorigin="anonymous"></script>
