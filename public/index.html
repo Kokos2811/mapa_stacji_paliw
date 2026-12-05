@@ -10,47 +10,61 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <h1>Mapa stacji paliw</h1>
-    <div id="auth">
-        <form id="login-form">
-            <input type="email" id="email" placeholder="E-mail">
-            <input type="password" id="password" placeholder="Hasło">
-            <button type="submit">Zaloguj</button>
-            <button type="button" id="register-btn">Zarejestruj</button>
-        </form>
-        <div id="user-info" hidden>
-            <span id="user-email"></span>
-            <button type="button" id="logout-btn">Wyloguj</button>
-            <a href="admin.html"><button type="button" id="admin-panel-btn">Panel Administratora</button></a>
+    <header id="topbar">
+        <h1>⛽ Mapa stacji paliw</h1>
+        <div id="search-box">
+            <form id="search-form">
+                <input type="search" id="search-input" placeholder="Szukaj miejsca">
+                <button type="submit">Szukaj</button>
+                <span id="search-error"></span>
+            </form>
+            <ul id="search-results"></ul>
         </div>
-        <p id="auth-error"></p>
-    </div>
-    <form id="search-form">
-        <input type="search" id="search-input" placeholder="Szukaj miejsca">
-        <button type="submit">Szukaj</button>
-        <span id="search-error"></span>
-    </form>
-    <ul id="search-results"></ul>
-    <div id="filters">
-        <div id="fuel-filters">
-            Paliwa:
-            <label><input type="checkbox" value="fuel_pb95"> PB95</label>
-            <label><input type="checkbox" value="fuel_pb98"> PB98</label>
-            <label><input type="checkbox" value="fuel_on"> ON</label>
-            <label><input type="checkbox" value="fuel_lpg"> LPG</label>
+        
+        <div id="auth">
+            <form id="login-form">
+                <input type="email" id="email" placeholder="E-mail">
+                <input type="password" id="password" placeholder="Hasło">
+                <button type="submit">Zaloguj</button>
+                <button type="button" id="register-btn">Zarejestruj</button>
+            </form>
+            <div id="user-info" hidden>
+                <span id="user-email"></span>
+                <button type="button" id="logout-btn">Wyloguj</button>
+                <a href="admin.html"><button type="button" id="admin-panel-btn">Panel Administratora</button></a>
+            </div>
+            <p id="auth-error"></p>
         </div>
-        <div>
-            Stacja ma mieć:
-            <label><input type="radio" name="fuel-mode" value="and" checked> wszystkie zaznaczone</label>
-            <label><input type="radio" name="fuel-mode" value="or"> którekolwiek z zaznaczonych</label>
-        </div>
-        <label>
-            <input type="checkbox" id="include-unknown" checked>
-            Pokazuj stacje bez informacji o paliwach
-        </label>
-        <div id="brand-filters">Sieci: </div>
-    </div>
-    <div id="map"></div>
+    </header>
+    
+    <main id="layout">
+        <aside id="sidebar">
+            <div id="filters">
+                <div id="fuel-filters">
+                    <strong>Paliwa:</strong>
+                    <label><input type="checkbox" value="fuel_pb95"> PB95</label>
+                    <label><input type="checkbox" value="fuel_pb98"> PB98</label>
+                    <label><input type="checkbox" value="fuel_on"> ON</label>
+                    <label><input type="checkbox" value="fuel_lpg"> LPG</label>
+                </div>
+                <div>
+                    <strong>Stacja ma mieć:</strong>
+                    <label><input type="radio" name="fuel-mode" value="and" checked> wszystkie zaznaczone</label>
+                    <label><input type="radio" name="fuel-mode" value="or"> którekolwiek z zaznaczonych</label>
+                </div>
+                <div>
+                    <label>
+                        <input type="checkbox" id="include-unknown" checked>
+                        Pokazuj stacje bez informacji o paliwach
+                    </label>
+                </div>
+                
+                <div id="brand-filters"><strong>Sieci: </strong></div>
+            </div>
+        </aside>
+        <div id="map"></div>
+    </main>
+    
     <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
     <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" crossorigin="anonymous"></script>
     <script src="app.js" type="module"></script>

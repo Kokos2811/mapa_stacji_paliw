@@ -1,5 +1,5 @@
 #map {
-    height: 500px;
+    flex: 1;
 }
 
 .station-icon div {
@@ -66,3 +66,72 @@
 #reports-table td {
     white-space: pre-line;
 }
+
+#topbar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 20px 30px;
+    background-color: #1f2937;
+    color: white;
+    
+}
+
+#topbar h1 {
+    font-size: 18px;
+    margin: 0;
+}
+
+#auth-error {
+    margin: 0;
+}
+
+#auth {
+    margin-left: auto;
+}
+
+#login-form, #user-info {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+[hidden] { 
+    display: none !important; 
+}
+
+body {
+    margin: 0;
+    font-family: system-ui, sans-serif;
+    font-size: 14px;
+    display: flex;
+    flex-direction: column;
+}
+
+html, body {
+    height: 100%;
+}
+
+#layout {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+}
+
+#sidebar {
+    width: 240px;
+    overflow-y: auto;
+    padding: 20px;
+    background-color: #fafafa;
+    border-right: 1px solid #ddd;
+}
+
+#filters label {
+    display: block;
+    margin: 4px 0;
+}
+
+#filters > div {
+    margin-bottom: 16px;
+}
+

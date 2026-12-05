@@ -186,7 +186,13 @@ async function refreshPopup(marker, station) {
     });
 }
 
-const map = L.map("map").setView([52, 19], 6);
+const map = L.map("map", {
+    zoomSnap: 0,
+    wheelPxPerZoomLevel: 30,
+    wheelDebounceTime: 20,
+});
+
+map.fitBounds([[49.0, 14.1], [54.9, 24.2]])
 
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
