@@ -12,12 +12,14 @@ function showLoggedIn(email, role) {
     userEmail.textContent = `Zalogowany jako ${email}`;
     authError.textContent = '';
     adminPanelBtn.hidden = role !== 'admin';
+    document.body.classList.add('logged-in');
 }
 
 function showLoggedOut() {
     loginForm.hidden = false;
     userInfo.hidden = true;
-    adminBtn.hidden = true;
+    adminPanelBtn.hidden = true;
+    document.body.classList.remove('logged-in');
 }
 
 loginForm.addEventListener('submit', async (event) => {

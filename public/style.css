@@ -280,3 +280,84 @@ input:focus {
 .report-form textarea {
     resize: vertical;
 }
+
+.fuel-yes {
+    color: #16a34a;
+}
+
+.fuel-no {
+    color: #dc2626;
+}
+
+.fuel-unknown {
+    color: #9ca3af;
+}
+
+.price-date {
+    color: #6b7280;
+    font-size: 11px;
+    font-weight: normal;
+}
+
+.fuel-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 8px;
+}
+
+.fuel-table th, .fuel-table td {
+    padding: 4px 6px;
+    text-align: left;
+    vertical-align: middle;
+}
+
+.fuel-table tr {
+    border-bottom: 1px solid #e5e5e5;
+}
+
+.fuel-table tr:first-child th {
+    font-size: 11px;
+    color: #6b7280;
+    font-weight: normal;
+}
+
+.fuel-table .fuel-status {
+    text-align: center;
+}
+
+.fuel-table tr:not(:first-child) th {
+  font-size: 15px;
+}
+
+.fuel-yes, .fuel-no, .fuel-unknown {
+    font-size: 18px;
+}
+
+.price-missing {
+    color: #9ca3af;
+}
+
+body:not(.logged-in) .price-toggle {
+  display: none;
+}
+
+.price-error, .report-message {
+    font-size: 13px;
+    margin: 6px 0 0;
+    color: #dc2626;
+}
+
+.report-message.success {
+    color: #16a34a;
+}
+
+.popup-info {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 2px 8px;
+    margin-bottom: 8px;
+}
+
+.info-label {
+    color: #6b7280;
+}

@@ -10,6 +10,19 @@ const BRAND_STYLES = {
     'Inne': { color: '#808080', label: '?' },
 };
 
+const FUELS = [
+  { code: 'pb95', label: 'PB95' },
+  { code: 'pb98', label: 'PB98' },
+  { code: 'on', label: 'ON' },
+  { code: 'lpg', label: 'LPG' },
+];
+
+const DAYS = {
+    Mo: 'Pn', Tu: 'Wt', We: 'Śr', Th: 'Cz', Fr: 'Pt', Sa: 'Sb', Su: 'Nd',
+    PH: 'święta',
+    off: 'nieczynne',
+};
+
 function createIcon(brand) {
     const style = BRAND_STYLES[brand] || BRAND_STYLES['Inne'];
     return L.divIcon({
@@ -21,12 +34,12 @@ function createIcon(brand) {
 
 function formatFuel(value) {
     if (value === 1) {
-        return 'dostępne';
+        return '<span class="fuel-yes">✓</span>';
     }
     if (value === 0) {
-        return 'niedostępne';
+        return '<span class="fuel-no">✗</span>';
     }
-    return 'brak informacji';
+    return '<span class="fuel-unknown">?</span>';
 }
 
 function formatPrice(prices, fuelType) {
@@ -35,9 +48,9 @@ function formatPrice(prices, fuelType) {
     }
     const entry = prices.find(p => p.fuel_type === fuelType);
     if (!entry) {
-        return 'Brak danych';
+        return '<span class="price-missing">Brak danych</span>';
     }
-    return `${entry.price.toFixed(2)} zł (${formatDate(entry.updated_at)})`;
+    return `<strong>${entry.price.toFixed(2)} zł</strong><br><small class="price-date">${formatDate(entry.updated_at)}</small>`;
 }
 
 function formatDate(text) {
@@ -46,6 +59,23 @@ function formatDate(text) {
         dateStyle: 'short',
         timeStyle: 'short',
     });
+}
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function formatHours(text) {
+    if (!text) {
+        return 'Brak informacji';
+    }
+    let result = escapeHtml(text);
+    for (const [en, pl] of Object.entries(DAYS)) {
+        result = result.replaceAll(en, pl);
+    }
+    return result.replaceAll('; ', '<br>');
 }
 
 function formatPlaceholder(prices, fuelType) {
@@ -61,27 +91,44 @@ function formatPlaceholder(prices, fuelType) {
 
 function createPopup(station, prices) {
     const style = BRAND_STYLES[station.brand] || BRAND_STYLES['Inne'];
+
+    const rows = FUELS.map(fuel => `
+        <tr>
+            <th>${fuel.label}</th>
+            <td class="fuel-status">${formatFuel(station['fuel_' + fuel.code])}</td>
+            <td>${formatPrice(prices, fuel.code)}</td>
+        </tr>
+    `).join('');
+
+    const inputs = FUELS.map(fuel => `
+        <label>${fuel.label}:
+            <input type="number" name="${fuel.code}" step="0.01" min="2" max="15"
+                placeholder="${formatPlaceholder(prices, fuel.code)}">
+        </label>
+    `).join('');
+
     return `
         <div class="popup-header">
-            <strong class="popup-name">${station.name}</strong>
-            <span class="brand-badge" style="background: ${style.color}">${station.brand}</span>
+            <strong class="popup-name">${escapeHtml(station.name)}</strong>
+            <span class="brand-badge" style="background: ${style.color}">${escapeHtml(station.brand)}</span>
         </div>
-        Adres: ${station.address || 'Brak adresu'}<br>
-        Godziny: ${station.opening_hours || 'Brak informacji'}<br>
+        <div class="popup-info">
+            <span class="info-label">Adres:</span>
+            <span>${escapeHtml(station.address || 'Brak adresu')}</span>
+            <span class="info-label">Godziny:</span>
+            <span>${formatHours(station.opening_hours)}</span>
+        </div>
         <br>
-        PB95: ${formatFuel(station.fuel_pb95)}, ${formatPrice(prices, 'pb95')}<br>
-        PB98: ${formatFuel(station.fuel_pb98)}, ${formatPrice(prices, 'pb98')}<br>
-        ON: ${formatFuel(station.fuel_on)}, ${formatPrice(prices, 'on')}<br>
-        LPG: ${formatFuel(station.fuel_lpg)}, ${formatPrice(prices, 'lpg')}
+        <table class="fuel-table">
+            <tr><th></th><th>Dostępność</th><th>Cena</th></tr>
+            ${rows}
+        </table>
         <div class="popup-actions">
             <button type="button" class="price-toggle">Zmień cenę</button>
             <button type="button" class="report-toggle">Zgłoś błąd</button>
         </div>
-        <form class="price-form" hidden>
-            <label>PB95 <input type="number" name="pb95" step="0.01" min="2" max="15" placeholder="${formatPlaceholder(prices, 'pb95')}"></label>
-            <label>PB98 <input type="number" name="pb98" step="0.01" min="2" max="15" placeholder="${formatPlaceholder(prices, 'pb98')}"></label>
-            <label>ON <input type="number" name="on" step="0.01" min="2" max="15" placeholder="${formatPlaceholder(prices, 'on')}"></label>
-            <label>LPG <input type="number" name="lpg" step="0.01" min="2" max="15" placeholder="${formatPlaceholder(prices, 'lpg')}"></label>
+        <form class="price-form" hidden novalidate>
+            ${inputs}
             <div class="form-buttons">
                 <button type="submit">Zapisz</button>
                 <button type="button" class="back-btn">Wróć</button>
@@ -114,7 +161,7 @@ function createPopup(station, prices) {
     `;
 }
 
-async function refreshPopup(marker, station) {
+async function refreshPopup(marker, station, message = '') {
     const response = await fetch(`/api/stations/${station.id}/prices`);
     const prices = await response.json();
     marker.setPopupContent(createPopup(station, prices));
@@ -125,6 +172,12 @@ async function refreshPopup(marker, station) {
     const errorEl = popupEl.querySelector('.price-error');
 
     const actions = popupEl.querySelector('.popup-actions');
+
+    if (message) {
+        actions.hidden = true;
+        form.hidden = false;
+        errorEl.textContent = message;
+    }
 
     toggleBtn.addEventListener('click', () => {
         actions.hidden = true;
@@ -141,8 +194,8 @@ async function refreshPopup(marker, station) {
         const errors = [];
         let sent = 0;
 
-        for (const fuel of ['pb95', 'pb98', 'on', 'lpg']) {
-            const value = form.elements[fuel].value;
+        for (const fuel of FUELS) {
+            const value = form.elements[fuel.code].value;
             if (!value) {
                 continue;
             }
@@ -151,12 +204,12 @@ async function refreshPopup(marker, station) {
             const res = await fetch(`/api/stations/${station.id}/prices`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ fuel_type: fuel, price: value }),
+                body: JSON.stringify({ fuel_type: fuel.code, price: value }),
             });
 
             if (!res.ok) {
                 const data = await res.json();
-                errors.push(`${fuel.toUpperCase()}: ${data.error}`);
+                errors.push(`${fuel.label}: ${data.error}`);
             }
         }
 
@@ -164,11 +217,7 @@ async function refreshPopup(marker, station) {
             errorEl.textContent = 'Wpisz przynajmniej jedną cenę';
             return;
         }
-        if (errors.length > 0) {
-            errorEl.textContent = errors.join(' | ');
-            return;
-        }
-        refreshPopup(marker, station);
+        refreshPopup(marker, station, errors.join(', '));
     });
 
     const reportToggle = popupEl.querySelector('.report-toggle');
@@ -197,6 +246,7 @@ async function refreshPopup(marker, station) {
             body: JSON.stringify({ type: type, category: category, comment: comment }),
         });
         const data = await res.json();
+        reportMessage.classList.toggle('success', res.ok);
 
         if (res.ok) {
             reportForm.reset();
