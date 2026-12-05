@@ -1,3 +1,24 @@
+const BRAND_STYLES = {
+    'Orlen': { color: '#e30613', label: 'O' },
+    'BP': { color: '#009b3a', label: 'BP' },
+    'Shell': { color: '#f7c600', label: 'S' },
+    'Circle K': { color: '#f47b20', label: 'CK' },
+    'MOL': { color: '#1d4f91', label: 'M' },
+    'Moya': { color: '#7b2d8e', label: 'Mo' },
+    'Avia': { color: '#00a3e0', label: 'A' },
+    'Amic': { color: '#00857c', label: 'Am' },
+    'Inne': { color: '#808080', label: '?' },
+};
+
+function createIcon(brand) {
+    const style = BRAND_STYLES[brand] || BRAND_STYLES['Inne'];
+    return L.divIcon({
+        className: 'station-icon',
+        html: `<div style="background: ${style.color}">${style.label}</div>`,
+        iconSize: [26, 26],
+    });
+}
+
 function formatFuel(value) {
     if (value === 1) {
         return 'dostępne';
@@ -126,7 +147,7 @@ const stations = await response.json();
 const cluster = L.markerClusterGroup();
 
 for (const station of stations) {
-    const marker = L.marker([station.lat, station.lon])
+    const marker = L.marker([station.lat, station.lon], { icon: createIcon(station.brand) })
         .addTo(cluster)
         .bindPopup(createPopup(station));
 
@@ -134,3 +155,20 @@ for (const station of stations) {
 }
 
 cluster.addTo(map);
+
+const legend = L.control({ position: 'bottomright' });
+
+legend.onAdd = () => {
+    const div = document.createElement('div');
+    div.className = 'legend';
+
+    let html = '<b>Sieci</b><br>';
+    for (const [brand, style] of Object.entries(BRAND_STYLES)) {
+        html += `<span class="legend-dot" style="background: ${style.color}"></span> ${brand}<br>`;
+    }
+
+    div.innerHTML = html;
+    return div;
+};
+
+legend.addTo(map);
