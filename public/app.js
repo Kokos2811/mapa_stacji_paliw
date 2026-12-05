@@ -27,6 +27,17 @@ function formatDate(text) {
     });
 }
 
+function formatPlaceholder(prices, fuelType) {
+    if (!prices) {
+        return '';
+    }
+    const entry = prices.find(p => p.fuel_type === fuelType);
+    if (!entry) {
+        return '';
+    }
+    return entry.price.toFixed(2);
+}
+
 function createPopup(station, prices) {
     return `
         <b>${station.name}</b><br>
@@ -38,7 +49,67 @@ function createPopup(station, prices) {
         PB98: ${formatFuel(station.fuel_pb98)}, ${formatPrice(prices, 'pb98')}<br>
         ON: ${formatFuel(station.fuel_on)}, ${formatPrice(prices, 'on')}<br>
         LPG: ${formatFuel(station.fuel_lpg)}, ${formatPrice(prices, 'lpg')}
+        <button type="button" class="price-toggle">Zmień cenę</button>
+        <form class="price-form" hidden>
+            <label>PB95 <input type="number" name="pb95" step="0.01" min="2" max="15" placeholder="${formatPlaceholder(prices, 'pb95')}"></label><br>
+            <label>PB98 <input type="number" name="pb98" step="0.01" min="2" max="15" placeholder="${formatPlaceholder(prices, 'pb98')}"></label><br>
+            <label>ON <input type="number" name="on" step="0.01" min="2" max="15" placeholder="${formatPlaceholder(prices, 'on')}"></label><br>
+            <label>LPG <input type="number" name="lpg" step="0.01" min="2" max="15" placeholder="${formatPlaceholder(prices, 'lpg')}"></label><br>
+        <button type="submit">Zapisz</button>
+        <p class="price-error"></p>
+        </form>
     `;
+}
+
+async function refreshPopup(marker, station) {
+    const response = await fetch(`/api/stations/${station.id}/prices`);
+    const prices = await response.json();
+    marker.setPopupContent(createPopup(station, prices));
+
+    const popupEl = marker.getPopup().getElement();
+    const toggleBtn = popupEl.querySelector('.price-toggle');
+    const form = popupEl.querySelector('.price-form');
+    const errorEl = popupEl.querySelector('.price-error');
+
+    toggleBtn.addEventListener('click', () => {
+        form.hidden = false;
+        toggleBtn.hidden = true;
+    });
+
+        form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const errors = [];
+        let sent = 0;
+
+        for (const fuel of ['pb95', 'pb98', 'on', 'lpg']) {
+            const value = form.elements[fuel].value;
+            if (!value) {
+                continue;
+            }
+            sent++;
+
+            const res = await fetch(`/api/stations/${station.id}/prices`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ fuel_type: fuel, price: value }),
+            });
+
+            if (!res.ok) {
+                const data = await res.json();
+                errors.push(`${fuel.toUpperCase()}: ${data.error}`);
+            }
+        }
+
+        if (sent === 0) {
+            errorEl.textContent = 'Wpisz przynajmniej jedną cenę';
+            return;
+        }
+        if (errors.length > 0) {
+            errorEl.textContent = errors.join(' | ');
+            return;
+        }
+        refreshPopup(marker, station);
+    });
 }
 
 const map = L.map("map").setView([52, 19], 6);
@@ -59,11 +130,7 @@ for (const station of stations) {
         .addTo(cluster)
         .bindPopup(createPopup(station));
 
-    marker.on('popupopen', async () => {
-        const response = await fetch(`/api/stations/${station.id}/prices`);
-        const prices = await response.json();
-        marker.setPopupContent(createPopup(station, prices));
-    });
+    marker.on('popupopen', () => refreshPopup(marker, station));
 }
 
 cluster.addTo(map);
