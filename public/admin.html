@@ -10,21 +10,54 @@
     <h1 id="admin-panel-header">Panel admina</h1>
     <p id="admin-error"></p>
     <p><a href="/">← Wróć do mapy</a></p>
-    <table id="reports-table">
-        <thead>
-            <tr>
-                <th>Data</th>
-                <th>Stacja</th>
-                <th>Zgłoszenie</th>
-                <th>Cena</th>
-                <th>Komentarz</th>
-                <th>Zgłaszający</th>
-                <th>Status</th>
-                <th>Akcje</th>
-            </tr>
-        </thead>
-        <tbody></tbody>
-    </table>
+    <nav id="admin-tabs">
+        <button type="button" id="tab-reports-btn">Zgłoszenia</button>
+        <button type="button" id="tab-history-btn">Historia cen</button>
+    </nav>
+    <section id="tab-reports">
+        <h3>Zgłoszenia</h3>
+        <table id="reports-table">
+            <thead>
+                <tr>
+                    <th>Data</th>
+                    <th>Stacja</th>
+                    <th>Zgłoszenie</th>
+                    <th>Cena</th>
+                    <th>Komentarz</th>
+                    <th>Zgłaszający</th>
+                    <th>Status</th>
+                    <th>Akcje</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+        <div class="pager">
+            <button type="button" id="reports-prev">← Poprzednia</button>
+            <span id="reports-page-info"></span>
+            <button type="button" id="reports-next">Następna →</button>
+        </div>
+    </section>
+    <section id="tab-history" hidden>
+        <h3>Historia cen</h3>
+        <table id="history-table">
+            <thead>
+                <tr>
+                    <th>Data</th>
+                    <th>Stacja</th>
+                    <th>Paliwo</th>
+                    <th>Poprzednia</th>
+                    <th>Nowa</th>
+                    <th>Kto</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+        <div id="history-pager">
+            <button type="button" id="prev-page">← Poprzednia</button>
+            <span id="page-info"></span>
+            <button type="button" id="next-page">Następna →</button>
+        </div>
+    </section>
     <script src="admin.js" type="module"></script>
 </body>
 </html>

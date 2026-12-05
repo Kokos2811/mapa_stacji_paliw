@@ -12,6 +12,10 @@ const CATEGORY_LABELS = {
 
 const tbody = document.querySelector('#reports-table tbody');
 const adminError = document.getElementById('admin-error');
+const reportsPrev = document.getElementById('reports-prev');
+const reportsNext = document.getElementById('reports-next');
+const reportsPageInfo = document.getElementById('reports-page-info');
+let reportsPage = 1;
 
 function formatDate(text) {
     const date = new Date(text.replace(' ', 'T') + 'Z');
@@ -35,21 +39,23 @@ async function afterPriceAction(res, reportId) {
         return;
     }
     await fetch(`/api/admin/reports/${reportId}/close`, { method: 'POST' });
-    loadReports();
+    loadReports(reportsPage);
 }
 
-async function loadReports() {
-    const res = await fetch('/api/admin/reports');
+async function loadReports(page) {
+    const res = await fetch(`/api/admin/reports?page=${page}`);
     if (!res.ok) {
         adminError.textContent = 'Brak dostępu. Zaloguj się na koncie admina na stronie głównej.';
         document.getElementById('reports-table').hidden = true;
         document.getElementById('admin-panel-header').hidden = true;
+        document.getElementById('admin-tabs').hidden = true;
         return;
     }
-    const reports = await res.json();
+    const data = await res.json();
+    reportsPage = data.page;
     tbody.innerHTML = '';
 
-    for (const r of reports) {
+    for (const r of data.items) {
         const row = document.createElement('tr');
 
         addCell(row, r.created_at);
@@ -115,13 +121,70 @@ async function loadReports() {
             btn.textContent = 'Załatwione';
             btn.addEventListener('click', async () => {
                 await fetch(`/api/admin/reports/${r.id}/close`, { method: 'POST' });
-                loadReports();
+                loadReports(reportsPage);
             });
             actions.appendChild(btn);
         }
 
         tbody.appendChild(row);
     }
+
+    const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize));
+    reportsPageInfo.textContent = `Strona ${data.page} z ${totalPages}`;
+    reportsPrev.disabled = data.page <= 1;
+    reportsNext.disabled = data.page >= totalPages;
 }
 
-loadReports();
+reportsPrev.addEventListener('click', () => loadReports(reportsPage - 1));
+reportsNext.addEventListener('click', () => loadReports(reportsPage + 1));
+
+loadReports(reportsPage);
+
+const reportsSection = document.getElementById('tab-reports');
+const historySection = document.getElementById('tab-history');
+const historyBody = document.querySelector('#history-table tbody');
+const pageInfo = document.getElementById('page-info');
+const prevBtn = document.getElementById('prev-page');
+const nextBtn = document.getElementById('next-page');
+
+let currentPage = 1;
+
+function showTab(name) {
+    reportsSection.hidden = name !== 'reports';
+    historySection.hidden = name !== 'history';
+    if (name === 'history') {
+        loadHistory(1);
+    }
+}
+
+document.getElementById('tab-reports-btn').addEventListener('click', () => showTab('reports'));
+document.getElementById('tab-history-btn').addEventListener('click', () => showTab('history'));
+
+async function loadHistory(page) {
+    const res = await fetch(`/api/admin/price-history?page=${page}`);
+    if (!res.ok) {
+        return;
+    }
+    const data = await res.json();
+    currentPage = data.page;
+    historyBody.innerHTML = '';
+
+    for (const h of data.items) {
+        const row = document.createElement('tr');
+        addCell(row, formatDate(h.changed_at));
+        addCell(row, h.station_name);
+        addCell(row, h.fuel_type.toUpperCase());
+        addCell(row, h.old_price ?? '—');
+        addCell(row, h.new_price ?? 'usunięta');
+        addCell(row, h.user_email || 'system');
+        historyBody.appendChild(row);
+    }
+
+    const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize));
+    pageInfo.textContent = `Strona ${data.page} z ${totalPages}`;
+    prevBtn.disabled = data.page <= 1;
+    nextBtn.disabled = data.page >= totalPages;
+}
+
+prevBtn.addEventListener('click', () => loadHistory(currentPage - 1));
+nextBtn.addEventListener('click', () => loadHistory(currentPage + 1));

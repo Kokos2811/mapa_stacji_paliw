@@ -254,7 +254,13 @@ app.post('/api/stations/:id/reports', (req, res) => {
 });
 
 app.get('/api/admin/reports', requireAdmin, (req, res) => {
-        const reports = db.prepare(`
+    const pageSize = 20;
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const offset = (page - 1) * pageSize;
+
+    const total = db.prepare('SELECT COUNT(*) AS count FROM reports').get().count;
+
+    const items = db.prepare(`
         SELECT r.id, r.type, r.category, r.comment, r.status, r.created_at,
                s.id AS station_id, s.name AS station_name, s.osm_type, s.osm_id,
                u.email AS user_email,
@@ -274,8 +280,10 @@ app.get('/api/admin/reports', requireAdmin, (req, res) => {
         LEFT JOIN users u ON u.id = r.user_id
         LEFT JOIN prices p ON p.station_id = r.station_id AND p.fuel_type = r.category
         ORDER BY r.status = 'closed', r.created_at DESC
-    `).all();
-    res.json(reports);
+        LIMIT ? OFFSET ?
+    `).all(pageSize, offset);
+
+    res.json({ items: items, total: total, page: page, pageSize: pageSize });
 });
 
 app.post('/api/admin/reports/:id/close', requireAdmin, (req, res) => {
@@ -304,6 +312,27 @@ app.post('/api/admin/stations/:id/prices/:fuel/revert', requireAdmin, (req, res)
     }
 
     res.json({ ok: true });
+});
+
+app.get('/api/admin/price-history', requireAdmin, (req, res) => {
+    const pageSize = 50;
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const offset = (page - 1) * pageSize;
+
+    const total = db.prepare('SELECT COUNT(*) AS count FROM price_history').get().count;
+
+    const items = db.prepare(`
+        SELECT h.id, h.fuel_type, h.old_price, h.new_price, h.changed_at,
+               s.name AS station_name,
+               u.email AS user_email
+        FROM price_history h
+        JOIN stations s ON s.id = h.station_id
+        LEFT JOIN users u ON u.id = h.user_id
+        ORDER BY h.id DESC
+        LIMIT ? OFFSET ?
+    `).all(pageSize, offset);
+
+    res.json({ items: items, total: total, page: page, pageSize: pageSize });
 });
 
 function requireLogin(req, res, next) {
