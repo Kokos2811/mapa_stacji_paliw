@@ -35,6 +35,65 @@ app.get('/api/stations/:id/prices', (req, res) => {
   res.json(prices);
 });
 
+app.post('/api/stations/:id/prices', requireLogin, (req, res) => {
+    const stationId = Number(req.params.id);
+    const fuelType = req.body.fuel_type;
+    const price = Math.round(Number(req.body.price) * 100) / 100;
+
+    if (!['pb95', 'pb98', 'on', 'lpg'].includes(fuelType)) {
+        return res.status(400).json({ error: 'Nieznany rodzaj paliwa' });
+    }
+
+    if (!Number.isFinite(price) || price < 2 || price > 15) {
+        return res.status(400).json({ error: 'Cena musi być liczbą od 2 do 15 zł' });
+    }
+
+    const station = db.prepare('SELECT id FROM stations WHERE id = ?').get(stationId);
+    if (!station) {
+        return res.status(404).json({ error: 'Nie ma takiej stacji' });
+    }
+
+    const userId = req.session.userId;
+
+    const recent = db.prepare(`
+        SELECT 1 FROM price_history
+        WHERE user_id = ? AND station_id = ? AND fuel_type = ?
+          AND changed_at > datetime('now', '-10 minutes')
+    `).get(userId, stationId, fuelType);
+
+    if (recent) {
+        return res.status(429).json({ error: 'Tę cenę możesz zmienić ponownie za kilka minut' });
+    }
+
+    const old = db.prepare('SELECT price FROM prices WHERE station_id = ? AND fuel_type = ?')
+        .get(stationId, fuelType);
+
+    try {
+        db.exec('BEGIN');
+
+        db.prepare(`
+            INSERT INTO prices (station_id, fuel_type, price, updated_at, user_id)
+            VALUES (?, ?, ?, datetime('now'), ?)
+            ON CONFLICT(station_id, fuel_type) DO UPDATE SET
+                price = excluded.price,
+                updated_at = excluded.updated_at,
+                user_id = excluded.user_id
+        `).run(stationId, fuelType, price, userId);
+
+        db.prepare(`
+            INSERT INTO price_history (station_id, fuel_type, old_price, new_price, user_id)
+            VALUES (?, ?, ?, ?, ?)
+        `).run(stationId, fuelType, old ? old.price : null, price, userId);
+
+        db.exec('COMMIT');
+    } catch (error) {
+        db.exec('ROLLBACK');
+        return res.status(500).json({ error: 'Nie udało się zapisać ceny' });
+    }
+
+    res.json({ ok: true });
+});
+
 app.post('/api/register', (req, res) => {
   const email = req.body.email?.trim().toLowerCase();
   const password = req.body.password;
@@ -83,6 +142,13 @@ app.post('/api/logout', (req, res) => {
     res.json({ ok: true });
   });
 });
+
+function requireLogin(req, res, next) {
+    if (!req.session.userId) {
+        return res.status(401).json({ error: 'Musisz być zalogowany' });
+    }
+    next();
+}
 
 app.listen(PORT, (error) => {
   if (error) {
