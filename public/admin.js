@@ -10,12 +10,39 @@ const CATEGORY_LABELS = {
     other: 'Inne',
 };
 
+const userEmail = document.getElementById('user-email');
+const meRes = await fetch('/api/me');
+if (meRes.ok) {
+    const me = await meRes.json();
+    userEmail.textContent = `Zalogowany jako ${me.email}`;
+} else {
+    userEmail.hidden = true;
+    document.getElementById('logout-btn').hidden = true;
+}
+
+document.getElementById('logout-btn').addEventListener('click', async () => {
+    await fetch('/api/logout', { method: 'POST' });
+    window.location.href = '/';
+});
+
 const tbody = document.querySelector('#reports-table tbody');
 const adminError = document.getElementById('admin-error');
 const reportsPrev = document.getElementById('reports-prev');
 const reportsNext = document.getElementById('reports-next');
 const reportsPageInfo = document.getElementById('reports-page-info');
 let reportsPage = 1;
+
+const dialogTitle = document.getElementById('dialog-title');
+const dialog = document.getElementById('report-dialog');
+const detailsEl = document.getElementById('report-details');
+const actionsEl = document.getElementById('report-actions');
+document.getElementById('dialog-close').addEventListener('click', () => dialog.close());
+
+dialog.addEventListener('click', (event) => {
+    if (event.target === dialog) {
+        dialog.close();
+    }
+});
 
 function formatDate(text) {
     const date = new Date(text.replace(' ', 'T') + 'Z');
@@ -32,6 +59,14 @@ function addCell(row, text) {
     return td;
 }
 
+function addDetail(label, text) {
+    const p = document.createElement('p');
+    const strong = document.createElement('strong');
+    strong.textContent = label + ': ';
+    p.append(strong, text);
+    detailsEl.appendChild(p);
+}
+
 async function afterPriceAction(res, reportId) {
     if (!res.ok) {
         const data = await res.json();
@@ -39,14 +74,88 @@ async function afterPriceAction(res, reportId) {
         return;
     }
     await fetch(`/api/admin/reports/${reportId}/close`, { method: 'POST' });
+    dialog.close();
     loadReports(reportsPage);
+}
+
+function openReport(r) {
+    dialogTitle.textContent = `Szczegóły zgłoszenia nr ${r.id}`;
+    detailsEl.innerHTML = '';
+    actionsEl.innerHTML = '';
+
+    addDetail('Data', formatDate(r.created_at));
+    addDetail('Stacja', r.station_name);
+    addDetail('Zgłoszenie', CATEGORY_LABELS[r.category]);
+    addDetail('Komentarz', r.comment || '—');
+    addDetail('Zgłaszający', r.user_email || 'gość');
+
+    if (r.type === 'price') {
+        addDetail('Obecna cena', `${r.current_price ?? 'brak'} zł`);
+        if (r.last_changed_at) {
+            addDetail('Poprzednia cena', `${r.last_old_price ?? 'brak'} zł`);
+            addDetail('Zmienił', r.last_changed_by);
+            addDetail('Kiedy', formatDate(r.last_changed_at));
+        }
+    }
+
+    if (r.type === 'station' && r.status === 'open') {
+        const link = document.createElement('a');
+        link.href = `https://www.openstreetmap.org/edit?${r.osm_type}=${r.osm_id}`;
+        link.target = '_blank';
+        link.textContent = 'Edytuj w OSM';
+        actionsEl.appendChild(link);
+    }
+    
+    if (r.type === 'price' && r.status === 'open') {
+        const priceInput = document.createElement('input');
+        priceInput.type = 'number';
+        priceInput.step = '0.01';
+        priceInput.placeholder = 'Nowa cena';
+
+        const setBtn = document.createElement('button');
+        setBtn.textContent = 'Ustaw';
+        setBtn.addEventListener('click', async () => {
+            const res = await fetch(`/api/admin/stations/${r.station_id}/prices`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ fuel_type: r.category, price: priceInput.value }),
+            });
+            await afterPriceAction(res, r.id);
+        });
+        const priceRow = document.createElement('div');
+        priceRow.className = 'price-row';
+        priceRow.append(priceInput, setBtn);
+        actionsEl.appendChild(priceRow);
+
+        const revertBtn = document.createElement('button');
+        revertBtn.textContent = 'Cofnij ostatnią zmianę';
+        revertBtn.addEventListener('click', async () => {
+            const res = await fetch(`/api/admin/stations/${r.station_id}/prices/${r.category}/revert`, { method: 'POST' });
+            await afterPriceAction(res, r.id);
+        });
+        actionsEl.appendChild(revertBtn);
+    }
+    
+    if (r.status === 'open') {
+        const btn = document.createElement('button');
+        btn.textContent = 'Załatwione';
+        btn.addEventListener('click', async () => {
+            await fetch(`/api/admin/reports/${r.id}/close`, { method: 'POST' });
+            dialog.close();
+            loadReports(reportsPage);
+        });
+        actionsEl.appendChild(btn);
+    }
+
+    dialog.showModal();
+    dialog.focus();
 }
 
 async function loadReports(page) {
     const res = await fetch(`/api/admin/reports?page=${page}`);
     if (!res.ok) {
         adminError.textContent = 'Brak dostępu. Zaloguj się na koncie admina na stronie głównej.';
-        document.getElementById('reports-table').hidden = true;
+        document.getElementById('tab-reports').hidden = true;
         document.getElementById('admin-panel-header').hidden = true;
         document.getElementById('admin-tabs').hidden = true;
         return;
@@ -58,74 +167,14 @@ async function loadReports(page) {
     for (const r of data.items) {
         const row = document.createElement('tr');
 
-        addCell(row, r.created_at);
+        addCell(row, r.id);
+        addCell(row, formatDate(r.created_at));
         addCell(row, r.station_name);
         addCell(row, CATEGORY_LABELS[r.category]);
-
-        let priceInfo = '';
-        if (r.type === 'price') {
-            priceInfo = `Obecna: ${r.current_price ?? 'brak'} zł`;
-            if (r.last_changed_at) {
-                priceInfo += `\nPoprzednia: ${r.last_old_price ?? 'brak'} zł`;
-                priceInfo += `\nZmienił: ${r.last_changed_by}`;
-                priceInfo += `\n${formatDate(r.last_changed_at)}`;
-            }
-        }
-        addCell(row, priceInfo);
-
-        addCell(row, r.comment || '');
         addCell(row, r.user_email || 'gość');
         addCell(row, r.status === 'open' ? 'otwarte' : 'załatwione');
 
-        const actions = addCell(row, '');
-
-        if (r.type === 'station') {
-            const link = document.createElement('a');
-            link.href = `https://www.openstreetmap.org/edit?${r.osm_type}=${r.osm_id}`;
-            link.target = '_blank';
-            link.textContent = 'Edytuj w OSM';
-            actions.appendChild(link);
-        }
-
-        if (r.type === 'price' && r.status === 'open') {
-            const revertBtn = document.createElement('button');
-            revertBtn.textContent = 'Cofnij ostatnią zmianę';
-            revertBtn.addEventListener('click', async () => {
-                const res = await fetch(`/api/admin/stations/${r.station_id}/prices/${r.category}/revert`, { method: 'POST' });
-                await afterPriceAction(res, r.id);
-            });
-            actions.appendChild(revertBtn);
-
-            const priceInput = document.createElement('input');
-            priceInput.type = 'number';
-            priceInput.step = '0.01';
-            priceInput.placeholder = 'Nowa cena';
-            actions.appendChild(document.createElement('br'));
-            actions.appendChild(priceInput);
-
-            const setBtn = document.createElement('button');
-            setBtn.textContent = 'Ustaw';
-            setBtn.addEventListener('click', async () => {
-                const res = await fetch(`/api/admin/stations/${r.station_id}/prices`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ fuel_type: r.category, price: priceInput.value }),
-                });
-                await afterPriceAction(res, r.id);
-            });
-            actions.appendChild(setBtn);
-        }
-
-        if (r.status === 'open') {
-            const btn = document.createElement('button');
-            btn.textContent = 'Załatwione';
-            btn.addEventListener('click', async () => {
-                await fetch(`/api/admin/reports/${r.id}/close`, { method: 'POST' });
-                loadReports(reportsPage);
-            });
-            actions.appendChild(btn);
-        }
-
+        row.addEventListener('click', () => openReport(r));
         tbody.appendChild(row);
     }
 
@@ -150,6 +199,8 @@ const nextBtn = document.getElementById('next-page');
 let currentPage = 1;
 
 function showTab(name) {
+    document.getElementById('tab-reports-btn').classList.toggle('active', name === 'reports');
+    document.getElementById('tab-history-btn').classList.toggle('active', name === 'history');
     reportsSection.hidden = name !== 'reports';
     historySection.hidden = name !== 'history';
     if (name === 'history') {

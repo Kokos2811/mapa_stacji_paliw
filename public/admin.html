@@ -7,57 +7,74 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <h1 id="admin-panel-header">Panel admina</h1>
-    <p id="admin-error"></p>
-    <p><a href="/">← Wróć do mapy</a></p>
-    <nav id="admin-tabs">
-        <button type="button" id="tab-reports-btn">Zgłoszenia</button>
-        <button type="button" id="tab-history-btn">Historia cen</button>
-    </nav>
-    <section id="tab-reports">
-        <h3>Zgłoszenia</h3>
-        <table id="reports-table">
-            <thead>
-                <tr>
-                    <th>Data</th>
-                    <th>Stacja</th>
-                    <th>Zgłoszenie</th>
-                    <th>Cena</th>
-                    <th>Komentarz</th>
-                    <th>Zgłaszający</th>
-                    <th>Status</th>
-                    <th>Akcje</th>
-                </tr>
-            </thead>
-            <tbody></tbody>
-        </table>
-        <div class="pager">
-            <button type="button" id="reports-prev">← Poprzednia</button>
-            <span id="reports-page-info"></span>
-            <button type="button" id="reports-next">Następna →</button>
+    <header id="topbar">
+        <h1>⛽ Mapa stacji paliw</h1>
+        <h2 id="admin-panel-header">Panel admina</h2>
+        <div id="auth">
+            <div id="user-info">
+                <span id="user-email"></span>
+                <button type="button" id="logout-btn" class="secondary">Wyloguj</button>
+                <a href="/" class="button secondary">← Wróć do mapy</a>
+            </div>
         </div>
-    </section>
-    <section id="tab-history" hidden>
-        <h3>Historia cen</h3>
-        <table id="history-table">
-            <thead>
-                <tr>
-                    <th>Data</th>
-                    <th>Stacja</th>
-                    <th>Paliwo</th>
-                    <th>Poprzednia</th>
-                    <th>Nowa</th>
-                    <th>Kto</th>
-                </tr>
-            </thead>
-            <tbody></tbody>
-        </table>
-        <div id="history-pager">
-            <button type="button" id="prev-page">← Poprzednia</button>
-            <span id="page-info"></span>
-            <button type="button" id="next-page">Następna →</button>
-        </div>
-    </section>
+    </header>
+    <main id="admin-main">
+        <p id="admin-error" class="error"></p>
+        <nav id="admin-tabs">
+            <button type="button" id="tab-reports-btn" class="active">Zgłoszenia</button>
+            <button type="button" id="tab-history-btn">Historia cen</button>
+        </nav>
+        <section id="tab-reports">
+            <h3>Zgłoszenia</h3>
+            <table id="reports-table">
+                <thead>
+                    <tr>
+                        <th>Nr</th>
+                        <th>Data</th>
+                        <th>Stacja</th>
+                        <th>Zgłoszenie</th>
+                        <th>Zgłaszający</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+            <div class="pager">
+                <button type="button" id="reports-prev">← Poprzednia</button>
+                <span id="reports-page-info"></span>
+                <button type="button" id="reports-next">Następna →</button>
+            </div>
+        </section>
+        <section id="tab-history" hidden>
+            <h3>Historia cen</h3>
+            <table id="history-table">
+                <thead>
+                    <tr>
+                        <th>Data</th>
+                        <th>Stacja</th>
+                        <th>Paliwo</th>
+                        <th>Poprzednia</th>
+                        <th>Nowa</th>
+                        <th>Kto</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+            <div id="history-pager" class="pager">
+                <button type="button" id="prev-page">← Poprzednia</button>
+                <span id="page-info"></span>
+                <button type="button" id="next-page">Następna →</button>
+            </div>
+        </section>
+        <dialog id="report-dialog" tabindex="-1">
+            <div class="dialog-body">
+                <h3 id="dialog-title">Szczegóły zgłoszenia</h3>
+                <div id="report-details"></div>
+                <div id="report-actions"></div>
+                <button type="button" id="dialog-close" class="secondary">Zamknij</button>
+            </div>
+        </dialog>
+    </main>
     <script src="admin.js" type="module"></script>
 </body>
 </html>

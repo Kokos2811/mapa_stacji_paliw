@@ -117,7 +117,7 @@ function createPopup(station, prices) {
             <span>${escapeHtml(station.address || 'Brak adresu')}</span>
             <span class="info-label">Godziny:</span>
             <span>${formatHours(station.opening_hours)}</span>
-        </div>
+        </div>D
         <table class="fuel-table">
             <tr><th></th><th>Dostępność</th><th>Cena</th></tr>
             ${rows}
@@ -382,7 +382,13 @@ searchForm.addEventListener('submit', async (event) => {
         return;
     }
 
+    const seen = new Set();
+
     for (const result of results) {
+        if (seen.has(result.name)) {
+            continue;
+        }
+        seen.add(result.name);
         const li = document.createElement('li');
         li.textContent = result.name;
         li.addEventListener('click', () => {

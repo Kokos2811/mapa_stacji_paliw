@@ -72,7 +72,7 @@ logoutBtn.addEventListener('click', async () => {
 const response = await fetch('/api/me');
 if (response.ok) {
     const user = await response.json();
-    showLoggedIn(user.email);
+    showLoggedIn(user.email, user.role);
 } else {
     showLoggedOut();
 }
