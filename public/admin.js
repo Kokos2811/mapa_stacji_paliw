@@ -97,6 +97,7 @@ function openReport(r) {
         link.href = `https://www.openstreetmap.org/edit?${r.osm_type}=${r.osm_id}`;
         link.target = '_blank';
         link.textContent = 'Edytuj w OSM';
+        link.className = 'button';
         actionsEl.appendChild(link);
     }
     

@@ -241,6 +241,7 @@ button.secondary:hover, .button.secondary:hover {
 .button {
     text-decoration: none;
     display: inline-block;
+    text-align: center;
 }
 
 input:focus {

@@ -158,4 +158,5 @@ vite.config.ts.timestamp-*
 
 
 data.db
+data.db.bak
 cookies.txt
