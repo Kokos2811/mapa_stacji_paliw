@@ -386,3 +386,13 @@ searchForm.addEventListener('submit', async (event) => {
         searchResults.appendChild(li);
     }
 });
+
+const sidebar = document.getElementById('sidebar');
+const sidebarToggle = document.getElementById('sidebar-toggle');
+
+sidebarToggle.addEventListener('click', () => {
+    const hidden = document.getElementById('layout').classList.toggle('sidebar-hidden');
+    sidebarToggle.textContent = hidden ? '▶' : '◀';
+});
+
+sidebar.addEventListener('transitionend', () => map.invalidateSize());

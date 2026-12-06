@@ -155,6 +155,7 @@ html, body {
     flex: 1;
     display: flex;
     min-height: 0;
+    position: relative;
 }
 
 #sidebar {
@@ -163,6 +164,7 @@ html, body {
     padding: 20px;
     background-color: #fafafa;
     border-right: 1px solid #ddd;
+    transition: width 0.3s, padding 0.3s;
 }
 
 #filters label {
@@ -526,4 +528,45 @@ body:not(.logged-in) .price-toggle {
 #history-table button {
     padding: 4px 12px;
     font-size: 13px;
+}
+
+#sidebar-toggle {
+    position: absolute;
+    top: 10px;
+    left: 240px;
+    z-index: 1000;
+    width: 20px;
+    height: 48px;
+    padding: 0;
+    border: 1px solid #ccc;
+    border-left: none;
+    border-radius: 0 6px 6px 0;
+    background: white;
+    color: #374151;
+    font-size: 10px;
+    box-shadow: 2px 1px 4px rgba(0, 0, 0, 0.2);
+    transition: left 0.3s;
+}
+
+#sidebar-toggle:hover {
+    background: #d1d5db;
+}
+
+#layout.sidebar-hidden #sidebar-toggle {
+    left: 0;
+}
+
+.leaflet-left .leaflet-control-zoom {
+    margin-left: 30px;
+}
+
+#layout.sidebar-hidden #sidebar {
+    width: 0;
+    padding: 0;
+    overflow: hidden;
+    border-right: none;
+}
+
+#filters {
+    min-width: 200px;
 }
