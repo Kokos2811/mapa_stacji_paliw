@@ -1,3 +1,5 @@
+import { formatDate } from './utils.js';
+
 const CATEGORY_LABELS = {
     pb95: 'Cena PB95',
     pb98: 'Cena PB98',
@@ -43,14 +45,6 @@ dialog.addEventListener('click', (event) => {
         dialog.close();
     }
 });
-
-function formatDate(text) {
-    const date = new Date(text.replace(' ', 'T') + 'Z');
-    return date.toLocaleString('pl-PL', {
-        dateStyle: 'short',
-        timeStyle: 'short',
-    });
-}
 
 function addCell(row, text) {
     const td = document.createElement('td');
@@ -172,7 +166,11 @@ async function loadReports(page) {
         addCell(row, r.station_name);
         addCell(row, CATEGORY_LABELS[r.category]);
         addCell(row, r.user_email || 'gość');
-        addCell(row, r.status === 'open' ? 'otwarte' : 'załatwione');
+        const statusCell = addCell(row, '');
+        const badge = document.createElement('span');
+        badge.className = 'status-badge ' + r.status;
+        badge.textContent = r.status === 'open' ? 'otwarte' : 'załatwione';
+        statusCell.appendChild(badge);
 
         row.addEventListener('click', () => openReport(r));
         tbody.appendChild(row);
@@ -228,6 +226,24 @@ async function loadHistory(page) {
         addCell(row, h.old_price ?? '—');
         addCell(row, h.new_price ?? 'usunięta');
         addCell(row, h.user_email || 'system');
+        const actionCell = addCell(row, '');
+        if (h.is_latest) {
+            const btn = document.createElement('button');
+            btn.textContent = 'Cofnij';
+            btn.addEventListener('click', async () => {
+                if (!confirm(`Cofnąć zmianę ${h.old_price ?? 'brak'} → ${h.new_price ?? 'usunięta'}?`)) {
+                    return;
+                }
+                const res = await fetch(`/api/admin/stations/${h.station_id}/prices/${h.fuel_type}/revert`, { method: 'POST' });
+                if (!res.ok) {
+                    const data = await res.json();
+                    alert(data.error);
+                    return;
+                }
+                loadHistory(page);
+            });
+            actionCell.appendChild(btn);
+        }
         historyBody.appendChild(row);
     }
 

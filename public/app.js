@@ -1,3 +1,5 @@
+import { formatDate, escapeHtml } from './utils.js';
+
 const BRAND_STYLES = {
     'Orlen': { color: '#e30613', label: 'O' },
     'BP': { color: '#009b3a', label: 'BP' },
@@ -51,20 +53,6 @@ function formatPrice(prices, fuelType) {
         return '<span class="price-missing">Brak danych</span>';
     }
     return `<strong>${entry.price.toFixed(2)} zł</strong><br><small class="price-date">${formatDate(entry.updated_at)}</small>`;
-}
-
-function formatDate(text) {
-    const date = new Date(text.replace(' ', 'T') + 'Z');
-    return date.toLocaleString('pl-PL', {
-        dateStyle: 'short',
-        timeStyle: 'short',
-    });
-}
-
-function escapeHtml(text) {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
 }
 
 function formatHours(text) {

@@ -322,9 +322,13 @@ app.get('/api/admin/price-history', requireAdmin, (req, res) => {
     const total = db.prepare('SELECT COUNT(*) AS count FROM price_history').get().count;
 
     const items = db.prepare(`
-        SELECT h.id, h.fuel_type, h.old_price, h.new_price, h.changed_at,
+        SELECT h.id, h.station_id, h.fuel_type, h.old_price, h.new_price, h.changed_at,
                s.name AS station_name,
-               u.email AS user_email
+               u.email AS user_email,
+                h.id = (
+                    SELECT MAX(id) FROM price_history
+                    WHERE station_id = h.station_id AND fuel_type = h.fuel_type
+                ) AS is_latest
         FROM price_history h
         JOIN stations s ON s.id = h.station_id
         LEFT JOIN users u ON u.id = h.user_id
