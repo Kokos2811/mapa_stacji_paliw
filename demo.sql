@@ -180,7 +180,7 @@ INSERT INTO reports (lat, lon, name, type, category, comment, user_id, ip, statu
 (51.11590, 17.06120, NULL, 'missing', 'Moya', NULL, NULL, '192.0.2.206', 'closed', datetime('now', '-8 days', '-4 hours')),
 (53.13210, 23.15780, NULL, 'missing', 'BP', 'Otwarta po remoncie', (SELECT id FROM users WHERE email = 'test@test.pl'), '192.0.2.207', 'closed', datetime('now', '-12 days', '-6 hours'));
 
--- Dwa zgłoszenia do "podejrzanej" ceny LPG na Carrefourze (najnowsze)
+-- Dwa zgłoszenia do "podejrzanej" ceny LPG na Carrefourze (najnowsze).
 INSERT INTO reports (station_id, type, category, comment, user_id, ip, status, created_at) VALUES
 (4739, 'price', 'lpg', 'LPG za 14 zł? Na pewno pomyłka, na tablicy 3.13', NULL, '192.0.2.251', 'open', datetime('now', '-80 minutes')),
 (4739, 'price', 'lpg', 'Ktoś wpisał złą cenę gazu', (SELECT id FROM users WHERE email = 'anna.nowak@test.pl'), '192.0.2.252', 'open', datetime('now', '-70 minutes'));
