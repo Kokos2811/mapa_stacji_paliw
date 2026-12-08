@@ -649,3 +649,13 @@ body:not(.logged-in) .price-toggle {
 #map-report-btn:hover {
     background: #f3f4f6;
 }
+
+#admin-main td a {
+    color: #2563eb;
+    text-decoration: none;
+    font-weight: 500;
+}
+
+#admin-main td a:hover {
+    text-decoration: underline;
+}

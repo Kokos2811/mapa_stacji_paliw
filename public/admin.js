@@ -102,6 +102,15 @@ function openReport(r) {
         }
     }
 
+    if (r.station_id) {
+        const mapLink = document.createElement('a');
+        mapLink.href = `/?station=${r.station_id}`;
+        mapLink.target = '_blank';
+        mapLink.className = 'button secondary';
+        mapLink.textContent = 'Pokaż na mapie';
+        actionsEl.appendChild(mapLink);
+    }
+
     if (r.type === 'station' && r.status === 'open') {
         const link = document.createElement('a');
         link.href = `https://www.openstreetmap.org/edit?${r.osm_type}=${r.osm_id}`;
@@ -259,7 +268,21 @@ async function loadHistory(page) {
     for (const h of data.items) {
         const row = document.createElement('tr');
         addCell(row, formatDate(h.changed_at));
-        addCell(row, h.station_name);
+        
+        const stationCell = addCell(row, '');
+        const link = document.createElement('a');
+        link.href = `/?station=${h.station_id}`;
+        link.target = '_blank';
+        link.textContent = h.station_name;
+        stationCell.appendChild(link);
+
+        if (h.station_address) {
+            const small = document.createElement('small');
+            small.className = 'price-date';
+            small.textContent = h.station_address;
+            stationCell.append(document.createElement('br'), small);
+        }
+
         addCell(row, h.fuel_type.toUpperCase());
         addCell(row, h.old_price ?? '—');
         addCell(row, h.new_price ?? 'usunięta');

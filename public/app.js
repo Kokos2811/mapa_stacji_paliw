@@ -105,7 +105,7 @@ function createPopup(station, prices) {
             <span>${escapeHtml(station.address || 'Brak adresu')}</span>
             <span class="info-label">Godziny:</span>
             <span>${formatHours(station.opening_hours)}</span>
-        </div>D
+        </div>
         <table class="fuel-table">
             <tr><th></th><th>Dostępność</th><th>Cena</th></tr>
             ${rows}
@@ -250,8 +250,6 @@ const map = L.map("map", {
     wheelDebounceTime: 20,
 });
 
-map.fitBounds([[49.0, 14.1], [54.9, 24.2]])
-
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
     attribution: '&copy; OpenStreetMap contributors',
@@ -260,6 +258,16 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
 
 const response = await fetch('/api/stations');
 const stations = await response.json();
+
+const params = new URLSearchParams(window.location.search);
+const stationId = Number(params.get('station'));
+const startStation = stations.find(s => s.id === stationId);
+
+if (startStation) {
+    map.setView([startStation.lat, startStation.lon], 18);
+} else {
+    map.fitBounds([[49.0, 14.1], [54.9, 24.2]]);
+}
 
 const cluster = L.markerClusterGroup();
 
@@ -321,6 +329,11 @@ document.getElementById('filters').addEventListener('change', applyFilters);
 applyFilters();
 
 cluster.addTo(map);
+
+if (startStation) {
+    const entry = entries.find(e => e.station === startStation);
+    cluster.zoomToShowLayer(entry.marker, () => entry.marker.openPopup());
+}
 
 const legend = L.control({ position: 'bottomright' });
 
