@@ -253,6 +253,44 @@ app.post('/api/stations/:id/reports', (req, res) => {
     res.status(201).json({ ok: true });
 });
 
+const BRANDS = ['Orlen', 'BP', 'Shell', 'Circle K', 'MOL', 'Moya', 'Avia', 'Amic', 'Inne'];
+
+app.post('/api/reports/missing', (req, res) => {
+    const lat = Number(req.body.lat);
+    const lon = Number(req.body.lon);
+    const brand = req.body.brand;
+    const comment = req.body.comment?.trim() || null;
+    const name = brand === 'Inne' ? (req.body.name?.trim() || null) : null;
+
+    if (!(lat >= 49.0 && lat <= 54.9 && lon >= 14.1 && lon <= 24.2)) {
+        return res.status(400).json({ error: 'Zaznacz miejsce w Polsce' });
+    }
+    if (!BRANDS.includes(brand)) {
+        return res.status(400).json({ error: 'Nieznana sieć' });
+    }
+    if (comment && comment.length > 500) {
+        return res.status(400).json({ error: 'Komentarz może mieć maksymalnie 500 znaków' });
+    }
+    if (name && name.length > 100) {
+        return res.status(400).json({ error: 'Nazwa może mieć maksymalnie 100 znaków' });
+    }
+
+    const recent = db.prepare(`
+        SELECT COUNT(*) AS count FROM reports
+        WHERE ip = ? AND created_at > datetime('now', '-1 hour')
+    `).get(req.ip).count;
+    if (recent >= 5) {
+        return res.status(429).json({ error: 'Za dużo zgłoszeń. Spróbuj ponownie później' });
+    }
+
+    db.prepare(`
+        INSERT INTO reports (lat, lon, name, type, category, comment, user_id, ip)
+        VALUES (?, ?, ?, 'missing', ?, ?, ?, ?)
+    `).run(lat, lon, name, brand, comment, req.session.userId ?? null, req.ip);
+
+    res.status(201).json({ ok: true });
+});
+
 app.get('/api/admin/reports', requireAdmin, (req, res) => {
     const pageSize = 20;
     const page = Math.max(1, Number(req.query.page) || 1);
@@ -261,8 +299,8 @@ app.get('/api/admin/reports', requireAdmin, (req, res) => {
     const total = db.prepare('SELECT COUNT(*) AS count FROM reports').get().count;
 
     const items = db.prepare(`
-        SELECT r.id, r.type, r.category, r.comment, r.status, r.created_at,
-               s.id AS station_id, s.name AS station_name, s.osm_type, s.osm_id,
+        SELECT r.id, r.type, r.category, r.comment, r.status, r.created_at, r.lat, r.lon,
+               s.id AS station_id, COALESCE(s.name, r.name, r.category) AS station_name, s.osm_type, s.osm_id,
                u.email AS user_email,
                p.price AS current_price,
                (SELECT h.old_price FROM price_history h
@@ -276,7 +314,7 @@ app.get('/api/admin/reports', requireAdmin, (req, res) => {
                  WHERE h.station_id = r.station_id AND h.fuel_type = r.category
                  ORDER BY h.id DESC LIMIT 1) AS last_changed_at
         FROM reports r
-        JOIN stations s ON s.id = r.station_id
+        LEFT JOIN stations s ON s.id = r.station_id
         LEFT JOIN users u ON u.id = r.user_id
         LEFT JOIN prices p ON p.station_id = r.station_id AND p.fuel_type = r.category
         ORDER BY r.status = 'closed', r.created_at DESC

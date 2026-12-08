@@ -58,7 +58,10 @@ db.exec(`
 db.exec(`
     CREATE TABLE IF NOT EXISTS reports (
         id INTEGER PRIMARY KEY,
-        station_id INTEGER NOT NULL REFERENCES stations(id),
+        station_id INTEGER REFERENCES stations(id),
+        lat REAL,
+        lon REAL,
+        name TEXT,
         type TEXT NOT NULL,
         category TEXT NOT NULL,
         comment TEXT,

@@ -61,10 +61,58 @@
                 
                 <div id="brand-filters"><strong>Sieci: </strong></div>
             </div>
+            <button type="button" id="map-report-btn">Zgłoś błąd na mapie</button>
         </aside>
         <button type="button" id="sidebar-toggle" title="Pokaż/ukryj filtry">◀</button>
         <div id="map"></div>
     </main>
+
+    <dialog id="map-report-dialog" tabindex="-1">
+        <div class="dialog-body">
+            <h3>Zgłoś błąd na mapie</h3>
+
+            <div id="report-mode">
+                <label><input type="radio" name="report-mode" value="station" checked> Błąd w istniejącej stacji</label>
+                <label><input type="radio" name="report-mode" value="missing"> Brak stacji na mapie</label>
+            </div>
+
+            <div id="mini-map"></div>
+            <p id="mini-map-info">Kliknij stację na mapie</p>
+
+            <form id="map-report-form">
+                <div id="station-fields">
+                    <select name="category">
+                        <optgroup label="Błędna cena">
+                            <option value="price:pb95">PB95</option>
+                            <option value="price:pb98">PB98</option>
+                            <option value="price:on">ON</option>
+                            <option value="price:lpg">LPG</option>
+                        </optgroup>
+                        <optgroup label="Błędne dane stacji">
+                            <option value="station:hours">Godziny otwarcia</option>
+                            <option value="station:fuels">Dostępne paliwa</option>
+                            <option value="station:brand">Sieć</option>
+                            <option value="station:not_exists">Stacja nie istnieje</option>
+                            <option value="station:other">Inne</option>
+                        </optgroup>
+                    </select>
+                </div>
+
+                <div id="missing-fields" hidden>
+                    <select name="brand"></select>
+                    <input type="text" name="name" maxlength="100" placeholder="Nazwa stacji" hidden>
+                </div>
+
+                <textarea name="comment" maxlength="500" placeholder="Komentarz (opcjonalnie)"></textarea>
+
+                <div class="form-buttons">
+                    <button type="submit">Wyślij zgłoszenie</button>
+                    <button type="button" id="map-report-cancel" class="secondary">Anuluj</button>
+                </div>
+                <p id="map-report-message" class="report-message"></p>
+            </form>
+        </div>
+    </dialog>
     
     <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
     <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" crossorigin="anonymous"></script>

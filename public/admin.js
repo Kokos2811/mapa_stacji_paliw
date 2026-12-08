@@ -12,6 +12,13 @@ const CATEGORY_LABELS = {
     other: 'Inne',
 };
 
+function reportLabel(r) {
+    if (r.type === 'missing') {
+        return 'Brak stacji na mapie';
+    }
+    return CATEGORY_LABELS[r.category];
+}
+
 const userEmail = document.getElementById('user-email');
 const meRes = await fetch('/api/me');
 if (meRes.ok) {
@@ -36,6 +43,9 @@ let reportsPage = 1;
 
 const dialogTitle = document.getElementById('dialog-title');
 const dialog = document.getElementById('report-dialog');
+const reportMapEl = document.getElementById('report-map');
+let reportMap = null;
+let reportMarker = null;
 const detailsEl = document.getElementById('report-details');
 const actionsEl = document.getElementById('report-actions');
 document.getElementById('dialog-close').addEventListener('click', () => dialog.close());
@@ -79,7 +89,7 @@ function openReport(r) {
 
     addDetail('Data', formatDate(r.created_at));
     addDetail('Stacja', r.station_name);
-    addDetail('Zgłoszenie', CATEGORY_LABELS[r.category]);
+    addDetail('Zgłoszenie', reportLabel(r));
     addDetail('Komentarz', r.comment || '—');
     addDetail('Zgłaszający', r.user_email || 'gość');
 
@@ -98,6 +108,15 @@ function openReport(r) {
         link.target = '_blank';
         link.textContent = 'Edytuj w OSM';
         link.className = 'button';
+        actionsEl.appendChild(link);
+    }
+
+    if (r.type === 'missing' && r.status === 'open') {
+        const link = document.createElement('a');
+        link.href = `https://www.openstreetmap.org/edit#map=19/${r.lat}/${r.lon}`;
+        link.target = '_blank';
+        link.className = 'button';
+        link.textContent = 'Dodaj w OSM';
         actionsEl.appendChild(link);
     }
     
@@ -144,6 +163,24 @@ function openReport(r) {
 
     dialog.showModal();
     dialog.focus();
+
+    if (r.type === 'missing') {
+        reportMapEl.hidden = false;
+        if (!reportMap) {
+            reportMap = L.map('report-map');
+            L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap contributors',
+                referrerPolicy: 'strict-origin-when-cross-origin',
+            }).addTo(reportMap);
+            reportMarker = L.marker([r.lat, r.lon]).addTo(reportMap);
+        }
+        reportMap.invalidateSize();
+        reportMap.setView([r.lat, r.lon], 17);
+        reportMarker.setLatLng([r.lat, r.lon]);
+    } else {
+        reportMapEl.hidden = true;
+    }
 }
 
 async function loadReports(page) {
@@ -165,7 +202,7 @@ async function loadReports(page) {
         addCell(row, r.id);
         addCell(row, formatDate(r.created_at));
         addCell(row, r.station_name);
-        addCell(row, CATEGORY_LABELS[r.category]);
+        addCell(row, reportLabel(r));
         addCell(row, r.user_email || 'gość');
         const statusCell = addCell(row, '');
         const badge = document.createElement('span');

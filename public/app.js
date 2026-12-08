@@ -25,10 +25,10 @@ const DAYS = {
     off: 'nieczynne',
 };
 
-function createIcon(brand) {
+function createIcon(brand, selected = false) {
     const style = BRAND_STYLES[brand] || BRAND_STYLES['Inne'];
     return L.divIcon({
-        className: 'station-icon',
+        className: selected ? 'station-icon selected' : 'station-icon',
         html: `<div style="background: ${style.color}">${style.label}</div>`,
         iconSize: [26, 26],
     });
@@ -396,3 +396,177 @@ sidebarToggle.addEventListener('click', () => {
 });
 
 sidebar.addEventListener('transitionend', () => map.invalidateSize());
+
+const reportDialog = document.getElementById('map-report-dialog');
+let miniMap = null;
+
+document.getElementById('map-report-btn').addEventListener('click', () => {
+    reportDialog.showModal();
+    reportDialog.focus();
+
+    if (!miniMap) {
+        miniMap = L.map('mini-map', { zoomSnap: 0, wheelPxPerZoomLevel: 30 });
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap contributors',
+            referrerPolicy: 'strict-origin-when-cross-origin',
+        }).addTo(miniMap);
+
+        miniMap.on('click', (event) => {
+            if (getReportMode() !== 'missing') {
+                return;
+            }
+            setMissingPoint(event.latlng);
+        });
+
+        const miniCluster = L.markerClusterGroup();
+        const miniMarkers = [];
+        for (const station of stations) {
+            const marker = L.marker([station.lat, station.lon], { icon: createIcon(station.brand) });
+            marker.on('click', () => selectStation(station, marker));
+            miniMarkers.push(marker);
+        }
+        miniCluster.addLayers(miniMarkers);
+        miniCluster.addTo(miniMap);
+    }
+
+    miniMap.invalidateSize();
+    miniMap.fitBounds(map.getBounds());
+});
+
+document.getElementById('map-report-cancel').addEventListener('click', () => reportDialog.close());
+
+reportDialog.addEventListener('click', (event) => {
+    if (event.target === reportDialog) {
+        reportDialog.close();
+    }
+});
+
+const reportForm2 = document.getElementById('map-report-form');
+const miniMapInfo = document.getElementById('mini-map-info');
+const stationFields = document.getElementById('station-fields');
+const missingFields = document.getElementById('missing-fields');
+
+for (const brand of Object.keys(BRAND_STYLES)) {
+    const option = document.createElement('option');
+    option.value = brand;
+    option.textContent = brand;
+    reportForm2.elements.brand.appendChild(option);
+}
+
+reportForm2.elements.brand.addEventListener('change', () => {
+    reportForm2.elements.name.hidden = reportForm2.elements.brand.value !== 'Inne';
+});
+
+function getReportMode() {
+    return document.querySelector('input[name="report-mode"]:checked').value;
+}
+
+function showModeHint() {
+    miniMapInfo.textContent = getReportMode() === 'station'
+        ? 'Kliknij stację na mapie'
+        : 'Kliknij na mapie miejsce, w którym jest stacja';
+}
+
+document.getElementById('report-mode').addEventListener('change', () => {
+    clearMapSelection();
+
+    const mode = getReportMode();
+    stationFields.hidden = mode !== 'station';
+    missingFields.hidden = mode !== 'missing';
+    showModeHint();
+});
+
+let missingMarker = null;
+
+function setMissingPoint(latlng) {
+    if (!missingMarker) {
+        missingMarker = L.marker(latlng, { draggable: true }).addTo(miniMap);
+        missingMarker.on('dragend', () => setMissingPoint(missingMarker.getLatLng()));
+    } else {
+        missingMarker.setLatLng(latlng);
+    }
+    miniMapInfo.textContent = `Wybrane miejsce: ${latlng.lat.toFixed(5)}, ${latlng.lng.toFixed(5)}`;
+}
+
+let selectedStation = null;
+const mapReportMessage = document.getElementById('map-report-message');
+
+reportForm2.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const comment = reportForm2.elements.comment.value;
+    let url;
+    let body;
+
+    if (getReportMode() === 'missing') {
+        if (!missingMarker) {
+            mapReportMessage.classList.remove('success');
+            mapReportMessage.textContent = 'Zaznacz miejsce na mapie';
+            return;
+        }
+        const pos = missingMarker.getLatLng();
+        url = '/api/reports/missing';
+        body = {
+            lat: pos.lat,
+            lon: pos.lng,
+            brand: reportForm2.elements.brand.value,
+            name: reportForm2.elements.name.value,
+            comment: comment,
+        };
+    } else {
+        if (!selectedStation) {
+            mapReportMessage.classList.remove('success');
+            mapReportMessage.textContent = 'Wybierz stację na mapie';
+            return;
+        }
+        const [type, category] = reportForm2.elements.category.value.split(':');
+        url = `/api/stations/${selectedStation.id}/reports`;
+        body = { type: type, category: category, comment: comment };
+    }
+
+    const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+    });
+    const data = await res.json();
+    mapReportMessage.classList.toggle('success', res.ok);
+
+    if (res.ok) {
+        clearMapSelection();
+        showModeHint();
+        mapReportMessage.textContent = 'Dziękujemy za zgłoszenie!';
+        reportForm2.reset();
+        reportForm2.elements.name.hidden = true;
+    } else {
+        mapReportMessage.textContent = data.error;
+    }
+});
+
+let selectedMarker = null;
+
+function selectStation(station, marker) {
+    if (getReportMode() !== 'station') {
+        return;
+    }
+    if (selectedMarker) {
+        selectedMarker.setIcon(createIcon(selectedStation.brand));
+    }
+    selectedStation = station;
+    selectedMarker = marker;
+    marker.setIcon(createIcon(station.brand, true));
+    miniMapInfo.textContent = `Wybrano: ${station.name}${station.address ? ', ' + station.address : ''}`;
+}
+
+function clearMapSelection() {
+    if (selectedMarker) {
+        selectedMarker.setIcon(createIcon(selectedStation.brand));
+    }
+    selectedStation = null;
+    selectedMarker = null;
+    if (missingMarker) {
+        missingMarker.remove();
+        missingMarker = null;
+    }
+    mapReportMessage.textContent = '';
+}
