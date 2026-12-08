@@ -170,6 +170,16 @@ FROM demo_reports r
 JOIN demo_report_types t ON t.n = r.tpl
 ORDER BY r.created_at;
 
+-- Zgłoszenia brakujących stacji (punkt na mapie zamiast stacji)
+INSERT INTO reports (lat, lon, name, type, category, comment, user_id, ip, status, created_at) VALUES
+(54.37892, 18.60315, NULL, 'missing', 'Orlen', 'Nowa stacja przy obwodnicy, otwarta w zeszłym miesiącu', (SELECT id FROM users WHERE email = 'jan.kowalski@test.pl'), '192.0.2.201', 'open', datetime('now', '-3 hours')),
+(54.51634, 18.49870, 'Stacja Paliw Rumia', 'missing', 'Inne', 'Mała stacja przy markecie, jest tam od lat', NULL, '192.0.2.202', 'open', datetime('now', '-1 days', '-2 hours')),
+(54.33102, 18.56718, NULL, 'missing', 'Circle K', NULL, (SELECT id FROM users WHERE email = 'anna.nowak@test.pl'), '192.0.2.203', 'open', datetime('now', '-2 days', '-5 hours')),
+(52.19475, 21.04822, NULL, 'missing', 'Shell', 'Stacja przy galerii handlowej', NULL, '192.0.2.204', 'open', datetime('now', '-3 days', '-1 hours')),
+(50.04112, 19.97354, 'Bliska', 'missing', 'Inne', 'Brakuje na mapie', (SELECT id FROM users WHERE email = 'piotr.wisniewski@test.pl'), '192.0.2.205', 'open', datetime('now', '-5 days', '-3 hours')),
+(51.11590, 17.06120, NULL, 'missing', 'Moya', NULL, NULL, '192.0.2.206', 'closed', datetime('now', '-8 days', '-4 hours')),
+(53.13210, 23.15780, NULL, 'missing', 'BP', 'Otwarta po remoncie', (SELECT id FROM users WHERE email = 'test@test.pl'), '192.0.2.207', 'closed', datetime('now', '-12 days', '-6 hours'));
+
 -- Dwa zgłoszenia do "podejrzanej" ceny LPG na Carrefourze (najnowsze)
 INSERT INTO reports (station_id, type, category, comment, user_id, ip, status, created_at) VALUES
 (4739, 'price', 'lpg', 'LPG za 14 zł? Na pewno pomyłka, na tablicy 3.13', NULL, '192.0.2.251', 'open', datetime('now', '-80 minutes')),
